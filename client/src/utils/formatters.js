@@ -30,18 +30,18 @@ export function formatBytes(bytes) {
 }
 
 export function getScoreColor(score, totalFindings = 0) {
-  if (totalFindings === 0) return '#10b981';
-  if (score >= 90) return '#10b981';
-  if (score >= 70) return '#38bdf8';
-  if (score >= 40) return '#eab308';
-  return '#ff3355';
+  if (totalFindings === 0) return '#22c57e';
+  if (score >= 90) return '#22c57e';
+  if (score >= 70) return '#6cb4b8';
+  if (score >= 40) return '#d9a441';
+  return '#e5534b';
 }
 
 export const SEVERITY_META = {
-  critical: { label: 'Critical', color: '#ff3355', badgeClass: 'badge-critical', penalty: 25 },
-  high: { label: 'High', color: '#ff7a29', badgeClass: 'badge-high', penalty: 15 },
-  medium: { label: 'Medium', color: '#eab308', badgeClass: 'badge-medium', penalty: 8 },
-  low: { label: 'Low', color: '#38bdf8', badgeClass: 'badge-low', penalty: 3 },
+  critical: { label: 'Critical', color: '#e5534b', badgeClass: 'badge-critical', penalty: 25 },
+  high: { label: 'High', color: '#e06d44', badgeClass: 'badge-high', penalty: 15 },
+  medium: { label: 'Medium', color: '#d9a441', badgeClass: 'badge-medium', penalty: 8 },
+  low: { label: 'Low', color: '#6cb4b8', badgeClass: 'badge-low', penalty: 3 },
 };
 
 export function getPriorityBadgeClass(priority) {

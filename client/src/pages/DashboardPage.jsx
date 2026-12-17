@@ -1,4 +1,4 @@
-import { ArrowRight, FileCheck2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, FileCheck2, Lock, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Badge } from '../components/Badge';
@@ -38,20 +38,26 @@ export function DashboardPage() {
   const recentScans = scans.slice(0, 6);
 
   return (
-    <DashboardLayout title="Cyber Operations Center" crumb="OPS // 01" health={health} onScanCreated={reload}>
+    <DashboardLayout title="Control Plane Overview" crumb="Console" health={health} onScanCreated={reload}>
       <div className="page-stack animate-in">
         <div className="ops-header">
           <div>
-            <span className="kicker">Live Telemetry // Browser-Isolated</span>
-            <h1 className="page-title" style={{ marginTop: 6 }}>Security Operations Overview</h1>
+            <span className="kicker">Live Portfolio Telemetry</span>
+            <h1 className="page-title" style={{ marginTop: 6 }}>Control plane overview</h1>
             <p className="page-subtitle">
-              Real-time metrics aggregated strictly from your authorized repository scans.
+              Real-time metrics aggregated strictly from your browser-authorized repository scans.
             </p>
           </div>
-          <Link to="/scans/demo" className="btn btn-secondary btn-sm">
-            <FileCheck2 size={14} />
-            Sample Demo Report
-          </Link>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Link to="/policies" className="btn btn-secondary btn-sm">
+              <ShieldCheck size={14} />
+              Policies & Rules
+            </Link>
+            <Link to="/scans/demo" className="btn btn-secondary btn-sm">
+              <FileCheck2 size={14} />
+              Demo report
+            </Link>
+          </div>
         </div>
 
         {health && !health.semgrep?.available && (
@@ -74,7 +80,7 @@ export function DashboardPage() {
 
         {/* Asymmetric 3D Globe Command Hero + Telemetry Rail */}
         <section className="ops-hero-grid">
-          <div className="globe-viewport hud-frame" aria-label="Interactive 3D security network globe">
+          <div className="globe-viewport" aria-label="Interactive 3D security network globe">
             <div className="globe-hud-top">
               <span className="badge badge-cyan">
                 {totalScans > 0 ? `${totalScans} ACTIVE NODE${totalScans === 1 ? '' : 'S'}` : 'STANDBY // 0 SCANS'}
@@ -117,7 +123,7 @@ export function DashboardPage() {
           </div>
 
           <aside className="telemetry-rail" aria-label="Primary security statistics">
-            <div className="primary-score-tile hud-frame">
+            <div className="primary-score-tile">
               <div>
                 <div className="meta-label">Avg Security Score</div>
                 <div
@@ -176,9 +182,51 @@ export function DashboardPage() {
           </aside>
         </section>
 
+        {/* 4-pillar live control plane status */}
+        <section className="policy-grid" aria-label="Control plane guardrails">
+          <div className="policy-tile">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Lock size={15} style={{ color: 'var(--emerald)' }} />
+              <Badge variant={health?.database?.connected ? 'safe' : 'medium'}>
+                {health?.database?.connected ? 'Active' : 'Offline'}
+              </Badge>
+            </div>
+            <strong style={{ fontSize: 13.5, marginTop: 2 }}>Access Isolation</strong>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>SHA-256 hashed 256-bit tokens</span>
+          </div>
+          <div className="policy-tile">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <CheckCircle2 size={15} style={{ color: 'var(--emerald)' }} />
+              <Badge variant="safe">Enforced</Badge>
+            </div>
+            <strong style={{ fontSize: 13.5, marginTop: 2 }}>Secrets Vault Filter</strong>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Redacted before save & AI call</span>
+          </div>
+          <div className="policy-tile">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Terminal size={15} style={{ color: 'var(--emerald)' }} />
+              <Badge variant={health?.semgrep?.available ? 'safe' : 'medium'}>
+                {health?.semgrep?.available ? `v${health.semgrep.version}` : 'Missing'}
+              </Badge>
+            </div>
+            <strong style={{ fontSize: 13.5, marginTop: 2 }}>Static Engine</strong>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>14 original Semgrep CE rules</span>
+          </div>
+          <div className="policy-tile">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Sparkles size={15} style={{ color: 'var(--emerald)' }} />
+              <Badge variant={health?.ai?.configured ? 'safe' : 'medium'}>
+                {health?.ai?.configured ? 'Ready' : 'No Key'}
+              </Badge>
+            </div>
+            <strong style={{ fontSize: 13.5, marginTop: 2 }}>AI Model Gateway</strong>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{health?.ai?.model || 'gemini-3.5-flash-lite'}</span>
+          </div>
+        </section>
+
         {/* Distribution + Demo Sandbox */}
         <div className="dashboard-split">
-          <section className="card hud-frame card-pad">
+          <section className="card card-pad">
             <div className="card-header">
               <div>
                 <h2 className="card-title">Vulnerability Distribution</h2>

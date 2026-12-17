@@ -6,6 +6,7 @@ import {
   Info,
   LayoutDashboard,
   Menu,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -13,7 +14,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo';
 import { ScanForm } from '../components/ScanForm';
 
-export function DashboardLayout({ title, crumb = 'CYBER OPS', health, children, onScanCreated }) {
+export function DashboardLayout({ title, crumb = 'Control Plane', health, children, onScanCreated }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickScanOpen, setQuickScanOpen] = useState(false);
 
@@ -23,7 +24,6 @@ export function DashboardLayout({ title, crumb = 'CYBER OPS', health, children, 
 
   return (
     <div className="dashboard-shell">
-      <div className="cyber-scanlines" aria-hidden="true" />
       <div
         className={`sidebar-overlay ${sidebarOpen ? 'open' : ''}`}
         onClick={() => setSidebarOpen(false)}
@@ -35,7 +35,7 @@ export function DashboardLayout({ title, crumb = 'CYBER OPS', health, children, 
           <BrandLogo to="/" showSub />
         </div>
 
-        <div className="sidebar-section-label">Operations</div>
+        <div className="sidebar-section-label">Control Plane</div>
         <nav className="sidebar-nav">
           <NavLink
             to="/dashboard"
@@ -44,9 +44,8 @@ export function DashboardLayout({ title, crumb = 'CYBER OPS', health, children, 
           >
             <span className="sidebar-link-main">
               <LayoutDashboard size={15} />
-              Ops Dashboard
+              Overview
             </span>
-            <span className="sidebar-link-idx">01</span>
           </NavLink>
           <NavLink
             to="/history"
@@ -55,9 +54,18 @@ export function DashboardLayout({ title, crumb = 'CYBER OPS', health, children, 
           >
             <span className="sidebar-link-main">
               <History size={15} />
-              Scan Timeline
+              Scan History
             </span>
-            <span className="sidebar-link-idx">02</span>
+          </NavLink>
+          <NavLink
+            to="/policies"
+            className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+            onClick={() => setSidebarOpen(false)}
+          >
+            <span className="sidebar-link-main">
+              <ShieldCheck size={15} />
+              Policies & Rules
+            </span>
           </NavLink>
           <NavLink
             to="/scans/demo"
@@ -68,11 +76,10 @@ export function DashboardLayout({ title, crumb = 'CYBER OPS', health, children, 
               <FileCheck2 size={15} />
               Demo Report
             </span>
-            <span className="sidebar-link-idx">03</span>
           </NavLink>
         </nav>
 
-        <div className="sidebar-section-label">System</div>
+        <div className="sidebar-section-label">Platform</div>
         <nav className="sidebar-nav">
           <NavLink
             to="/about"
@@ -83,14 +90,12 @@ export function DashboardLayout({ title, crumb = 'CYBER OPS', health, children, 
               <Info size={15} />
               Architecture
             </span>
-            <span className="sidebar-link-idx">04</span>
           </NavLink>
           <Link to="/" className="sidebar-link" onClick={() => setSidebarOpen(false)}>
             <span className="sidebar-link-main">
               <Home size={15} />
-              Landing Lab
+              Landing Page
             </span>
-            <span className="sidebar-link-idx">00</span>
           </Link>
         </nav>
 
@@ -98,7 +103,7 @@ export function DashboardLayout({ title, crumb = 'CYBER OPS', health, children, 
           <div className="system-status-card" aria-label="Backend engine status">
             <div className="status-card-head">
               <span>Engine Status</span>
-              <span style={{ color: health && dbOk && semgrepOk ? 'var(--safe)' : 'var(--medium)' }}>
+              <span style={{ color: health && dbOk && semgrepOk ? 'var(--emerald)' : 'var(--medium)' }}>
                 {health ? 'LIVE' : 'WAIT'}
               </span>
             </div>
@@ -120,7 +125,7 @@ export function DashboardLayout({ title, crumb = 'CYBER OPS', health, children, 
               <span>Gemini AI</span>
               <span className="status-indicator">
                 <span className={`status-dot ${health ? (aiOk ? 'ok' : 'warn') : 'err'}`} />
-                {health ? (aiOk ? 'CONFIGURED' : 'NO KEY') : 'UNKNOWN'}
+                {health ? (aiOk ? 'READY' : 'NO KEY') : 'UNKNOWN'}
               </span>
             </div>
           </div>
@@ -138,7 +143,7 @@ export function DashboardLayout({ title, crumb = 'CYBER OPS', health, children, 
             >
               <Menu size={17} />
             </button>
-            <span className="topbar-crumb">{crumb} //</span>
+            <span className="topbar-crumb">{crumb} /</span>
             <div className="topbar-title">{title}</div>
           </div>
 
@@ -167,15 +172,15 @@ export function DashboardLayout({ title, crumb = 'CYBER OPS', health, children, 
             if (e.target === e.currentTarget) setQuickScanOpen(false);
           }}
         >
-          <div className="modal-panel hud-frame">
+          <div className="modal-panel">
             <div className="card-header">
               <div>
-                <span className="kicker">Command // Quick Scan</span>
+                <span className="kicker">New Repository Audit</span>
                 <h2 id="quick-scan-title" className="card-title" style={{ fontSize: 19, marginTop: 6 }}>
-                  Target Public Repository
+                  Scan a public GitHub repository
                 </h2>
                 <p className="card-subtitle">
-                  Runs isolated Semgrep static analysis without executing repository code.
+                  Isolated Semgrep static analysis without executing repository code.
                 </p>
               </div>
               <button

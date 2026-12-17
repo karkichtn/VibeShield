@@ -6,11 +6,11 @@ import { useReducedMotion } from '../../hooks/useViewport';
 import { SceneCanvas } from './SceneCanvas';
 
 const STATIONS = [
-  { id: 'github', x: -4.2, y: 0.2, color: '#38bdf8' },
-  { id: 'isolate', x: -2.1, y: 0.85, color: '#0ea5e9' },
-  { id: 'semgrep', x: 0, y: 0.15, color: '#00e5ff' },
-  { id: 'redact', x: 2.1, y: 0.85, color: '#10b981' },
-  { id: 'gemini', x: 4.2, y: 0.2, color: '#38bdf8' },
+  { id: 'github', x: -4.2, y: 0.2, color: '#e06d44' },
+  { id: 'isolate', x: -2.1, y: 0.85, color: '#d9a441' },
+  { id: 'semgrep', x: 0, y: 0.15, color: '#22c57e' },
+  { id: 'redact', x: 2.1, y: 0.85, color: '#6cb4b8' },
+  { id: 'gemini', x: 4.2, y: 0.2, color: '#22c57e' },
 ];
 
 function ArchitectureRig({ activeId, onSelect }) {
@@ -53,23 +53,23 @@ function ArchitectureRig({ activeId, onSelect }) {
 
   return (
     <>
-      <color attach="background" args={['#020509']} />
-      <ambientLight intensity={0.45} color="#8ed8f8" />
-      <directionalLight position={[4, 6, 5]} intensity={1.3} color="#e0f7ff" />
-      <pointLight position={[0, 1.5, 2]} intensity={2.2} distance={10} color="#00e5ff" />
+      <color attach="background" args={['#0c100e']} />
+      <ambientLight intensity={0.45} color="#d5e6dc" />
+      <directionalLight position={[4, 6, 5]} intensity={1.2} color="#eef2ee" />
+      <pointLight position={[0, 1.5, 2]} intensity={1.8} distance={10} color="#22c57e" />
 
-      <gridHelper args={[16, 20, '#0a3347', '#04141f']} position={[0, -1.35, 0]} />
+      <gridHelper args={[16, 20, '#1a3326', '#101a14']} position={[0, -1.35, 0]} />
 
       {/* Connecting pipeline conduit */}
       <mesh geometry={tubeGeo}>
-        <meshStandardMaterial color="#0b4f6c" emissive="#00a6cc" emissiveIntensity={0.45} transparent opacity={0.75} />
+        <meshStandardMaterial color="#194a34" emissive="#22c57e" emissiveIntensity={0.42} transparent opacity={0.78} />
       </mesh>
 
       {/* Moving encrypted data packets */}
       {[0, 1, 2, 3].map((idx) => (
         <mesh key={idx} ref={(el) => (pulseRef.current[idx] = el)}>
-          <sphereGeometry args={[0.085, 10, 10]} />
-          <meshBasicMaterial color="#b3f7ff" />
+          <sphereGeometry args={[0.08, 10, 10]} />
+          <meshBasicMaterial color="#bbf7d0" />
         </mesh>
       ))}
 

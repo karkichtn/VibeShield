@@ -180,7 +180,7 @@ export function ScanResultsPage() {
     : scan?.repositoryName || 'Scan Analysis';
 
   return (
-    <DashboardLayout title={pageTitle} crumb="THREAT CONSOLE" health={health}>
+    <DashboardLayout title={pageTitle} crumb="Audit Report" health={health}>
       <div className="page-stack animate-in">
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <Link to={isDemo ? '/dashboard' : '/history'} className="btn btn-ghost btn-sm">

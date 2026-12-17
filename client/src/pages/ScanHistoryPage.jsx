@@ -8,11 +8,11 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { formatDate, getScoreColor } from '../utils/formatters';
 
 function getWorstColor(scan) {
-  if ((scan.severityCounts?.critical || 0) > 0) return '#ff3355';
-  if ((scan.severityCounts?.high || 0) > 0) return '#ff7a29';
-  if ((scan.severityCounts?.medium || 0) > 0) return '#eab308';
-  if ((scan.severityCounts?.low || 0) > 0) return '#38bdf8';
-  return '#10b981';
+  if ((scan.severityCounts?.critical || 0) > 0) return '#e5534b';
+  if ((scan.severityCounts?.high || 0) > 0) return '#e06d44';
+  if ((scan.severityCounts?.medium || 0) > 0) return '#d9a441';
+  if ((scan.severityCounts?.low || 0) > 0) return '#6cb4b8';
+  return '#22c57e';
 }
 
 export function ScanHistoryPage() {

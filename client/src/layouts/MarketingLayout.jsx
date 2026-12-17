@@ -8,32 +8,31 @@ export function MarketingLayout({ children, heroFlush = false }) {
 
   return (
     <div className="marketing-shell">
-      <div className="cyber-scanlines" aria-hidden="true" />
       <header className="marketing-header">
         <div className="marketing-header-inner">
           <BrandLogo to="/" />
 
           <nav className={`marketing-nav ${menuOpen ? 'mobile-open' : ''}`} aria-label="Main navigation">
             <NavLink to="/" end className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setMenuOpen(false)}>
-              01 // Overview
+              Product
             </NavLink>
-            <NavLink to="/dashboard" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setMenuOpen(false)}>
-              02 // Console
+            <NavLink to="/policies" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setMenuOpen(false)}>
+              Security
             </NavLink>
             <NavLink to="/history" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setMenuOpen(false)}>
-              03 // Timeline
+              History
             </NavLink>
             <NavLink to="/about" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setMenuOpen(false)}>
-              04 // Architecture
+              Architecture
             </NavLink>
           </nav>
 
           <div className="marketing-actions">
             <Link to="/scans/demo" className="btn btn-secondary btn-sm btn-desktop-only">
-              Sample Report
+              Try demo
             </Link>
             <Link to="/dashboard" className="btn btn-primary btn-sm">
-              Launch Console
+              Open console
             </Link>
             <button
               type="button"
@@ -53,57 +52,26 @@ export function MarketingLayout({ children, heroFlush = false }) {
       <footer className="marketing-footer">
         <div className="container">
           <div className="footer-grid">
-            <div>
-              <BrandLogo to="/" showSub />
-              <p style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 14, maxWidth: 320 }}>
-                Build with AI. Scan before you ship. Deterministic Semgrep static analysis paired with
-                structured Gemini remediation guidance.
-              </p>
-            </div>
-            <div className="footer-col">
-              <h4>Operations</h4>
-              <div className="footer-links">
-                <Link to="/dashboard">Ops Dashboard</Link>
-                <Link to="/history">Scan Timeline</Link>
-                <Link to="/scans/demo">Sample Demo Report</Link>
-                <Link to="/about">Architecture & About</Link>
-              </div>
-            </div>
-            <div className="footer-col">
-              <h4>Open Source</h4>
-              <div className="footer-links">
-                <a href="https://github.com/semgrep/semgrep" target="_blank" rel="noreferrer">
-                  Semgrep (LGPL 2.1) <ExternalLink size={11} />
-                </a>
-                <a
-                  href="https://github.com/GenAI-Security-Project/GenAI-LLM-Top10"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  OWASP GenAI Top 10 <ExternalLink size={11} />
-                </a>
-              </div>
-            </div>
-            <div className="footer-col">
-              <h4>Inspiration</h4>
-              <div className="footer-links">
-                <a href="https://isomorph.ai/" target="_blank" rel="noreferrer">
-                  Isomorph <ExternalLink size={11} />
-                </a>
-                <a
-                  href="https://entrepreneur.economictimes.indiatimes.com/news/funding/isomorph-raises-3-5-million-in-seed-funding-round-led-by-rtp-global/136407601"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Seed Funding Report <ExternalLink size={11} />
-                </a>
-              </div>
+            <BrandLogo to="/" />
+
+            <div className="footer-links-inline">
+              <Link to="/dashboard">Console</Link>
+              <Link to="/policies">Policies</Link>
+              <Link to="/history">History</Link>
+              <Link to="/scans/demo">Demo report</Link>
+              <Link to="/about">Architecture</Link>
+              <a href="https://github.com/semgrep/semgrep" target="_blank" rel="noreferrer">
+                Semgrep <ExternalLink size={11} />
+              </a>
+              <a href="https://isomorph.ai/" target="_blank" rel="noreferrer">
+                Inspiration <ExternalLink size={11} />
+              </a>
             </div>
           </div>
 
           <div className="footer-bottom">
-            <span>VIBESHIELD // INDEPENDENT IMPLEMENTATION — NOT AFFILIATED WITH ISOMORPH</span>
-            <span>STATIC ANALYSIS != PENETRATION TEST</span>
+            <span>VibeShield is an independent open-source-inspired security auditor, not affiliated with Isomorph.</span>
+            <span>Build with AI. Scan before you ship. · Static analysis ≠ penetration test.</span>
           </div>
         </div>
       </footer>

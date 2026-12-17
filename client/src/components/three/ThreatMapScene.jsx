@@ -13,10 +13,10 @@ const RING_RADII = {
 };
 
 const SEV_COLORS = {
-  critical: '#ff3355',
-  high: '#ff7a29',
-  medium: '#eab308',
-  low: '#38bdf8',
+  critical: '#e5534b',
+  high: '#e06d44',
+  medium: '#d9a441',
+  low: '#6cb4b8',
 };
 
 const SEV_HEIGHT = {
@@ -91,7 +91,7 @@ function FindingNode({ node, isSelected, onSelect, onHover }) {
             [0, 0.55, 0],
             [node.x, node.y, node.z],
           ]}
-          color="#00e5ff"
+          color="#22c57e"
           lineWidth={2}
           transparent
           opacity={0.9}
@@ -135,7 +135,7 @@ function FindingNode({ node, isSelected, onSelect, onHover }) {
         >
           <torusGeometry args={[0.32, 0.012, 8, 32]} />
           <meshBasicMaterial
-            color={isSelected ? '#00e5ff' : color}
+            color={isSelected ? '#22c57e' : color}
             transparent
             opacity={isSelected ? 0.95 : 0.55}
           />
@@ -192,21 +192,21 @@ function ThreatMapRig({ findings = [], selectedId, onSelectFinding, onHoverFindi
 
   return (
     <>
-      <color attach="background" args={['#020509']} />
-      <fog attach="fog" args={['#020509', 8, 22]} />
-      <ambientLight intensity={0.42} color="#8ed8f8" />
-      <directionalLight position={[5, 8, 6]} intensity={1.4} color="#d6f5ff" />
-      <pointLight position={[0, 2, 0]} intensity={2.2} distance={8} color={isClear ? '#10b981' : '#00e5ff'} />
+      <color attach="background" args={['#0c100e']} />
+      <fog attach="fog" args={['#0c100e', 8, 22]} />
+      <ambientLight intensity={0.45} color="#d5e6dc" />
+      <directionalLight position={[5, 8, 6]} intensity={1.3} color="#eef2ee" />
+      <pointLight position={[0, 2, 0]} intensity={1.8} distance={8} color="#22c57e" />
 
       {/* Ground radar grid */}
-      <gridHelper args={[14, 18, '#0c374c', '#051722']} position={[0, -0.02, 0]} />
+      <gridHelper args={[14, 18, '#1b3528', '#101c16']} position={[0, -0.02, 0]} />
 
       {/* Concentric severity rings */}
       {Object.entries(RING_RADII).map(([sev, r]) => (
         <mesh key={sev} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
           <ringGeometry args={[r - 0.015, r + 0.015, 72]} />
           <meshBasicMaterial
-            color={isClear ? '#10b981' : SEV_COLORS[sev]}
+            color={isClear ? '#22c57e' : SEV_COLORS[sev]}
             transparent
             opacity={isClear ? 0.28 : 0.34}
             side={THREE.DoubleSide}
@@ -218,9 +218,9 @@ function ThreatMapRig({ findings = [], selectedId, onSelectFinding, onHoverFindi
       <mesh ref={sweepRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
         <ringGeometry args={[0.25, 4.15, 32, 1, 0, Math.PI * 0.16]} />
         <meshBasicMaterial
-          color={isClear ? '#10b981' : '#00e5ff'}
+          color="#22c57e"
           transparent
-          opacity={0.11}
+          opacity={0.1}
           side={THREE.DoubleSide}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
@@ -232,15 +232,15 @@ function ThreatMapRig({ findings = [], selectedId, onSelectFinding, onHoverFindi
         <mesh>
           <octahedronGeometry args={[0.36, 0]} />
           <meshStandardMaterial
-            color={isClear ? '#10b981' : '#00e5ff'}
-            emissive={isClear ? '#10b981' : '#00e5ff'}
-            emissiveIntensity={1.2}
+            color="#22c57e"
+            emissive="#22c57e"
+            emissiveIntensity={1.1}
             wireframe
           />
         </mesh>
         <mesh>
           <sphereGeometry args={[0.14, 16, 16]} />
-          <meshBasicMaterial color={isClear ? '#6ee7b7' : '#e0f7ff'} />
+          <meshBasicMaterial color="#bbf7d0" />
         </mesh>
       </group>
 

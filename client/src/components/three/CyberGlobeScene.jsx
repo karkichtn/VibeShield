@@ -20,11 +20,11 @@ function fibonacciSpherePoint(index, total, radius) {
 }
 
 function getScanNodeColor(scan) {
-  if ((scan.severityCounts?.critical || 0) > 0) return '#ff3355';
-  if ((scan.severityCounts?.high || 0) > 0) return '#ff7a29';
-  if ((scan.severityCounts?.medium || 0) > 0) return '#eab308';
-  if ((scan.severityCounts?.low || 0) > 0) return '#38bdf8';
-  return '#10b981';
+  if ((scan.severityCounts?.critical || 0) > 0) return '#e5534b';
+  if ((scan.severityCounts?.high || 0) > 0) return '#e06d44';
+  if ((scan.severityCounts?.medium || 0) > 0) return '#d9a441';
+  if ((scan.severityCounts?.low || 0) > 0) return '#6cb4b8';
+  return '#22c57e';
 }
 
 function GlobeRig({ scans = [], onHoverScan, onSelectScan }) {
@@ -39,7 +39,7 @@ function GlobeRig({ scans = [], onHoverScan, onSelectScan }) {
     () =>
       new THREE.ShaderMaterial({
         uniforms: {
-          glowColor: { value: new THREE.Color('#00e5ff') },
+          glowColor: { value: new THREE.Color('#22c57e') },
         },
         vertexShader: `
           varying vec3 vNormal;
@@ -136,17 +136,17 @@ function GlobeRig({ scans = [], onHoverScan, onSelectScan }) {
 
   return (
     <>
-      <color attach="background" args={['#020509']} />
-      <ambientLight intensity={0.4} color="#7dd3fc" />
-      <directionalLight position={[5, 4, 5]} intensity={1.3} color="#c7f2ff" />
-      <pointLight position={[0, 0, 0]} intensity={1.2} distance={5} color="#00e5ff" />
+      <color attach="background" args={['#0c100e']} />
+      <ambientLight intensity={0.45} color="#c5e6d6" />
+      <directionalLight position={[5, 4, 5]} intensity={1.1} color="#eef2ee" />
+      <pointLight position={[0, 0, 0]} intensity={1.0} distance={5} color="#22c57e" />
 
       <points geometry={starGeo}>
         <pointsMaterial
-          color="#38bdf8"
-          size={0.025}
+          color="#22c57e"
+          size={0.022}
           transparent
-          opacity={0.45}
+          opacity={0.35}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />
@@ -156,13 +156,13 @@ function GlobeRig({ scans = [], onHoverScan, onSelectScan }) {
         {/* Dark core sphere */}
         <mesh>
           <sphereGeometry args={[GLOBE_RADIUS - 0.02, 32, 32]} />
-          <meshStandardMaterial color="#030d18" roughness={0.55} metalness={0.65} transparent opacity={0.92} />
+          <meshStandardMaterial color="#070c09" roughness={0.62} metalness={0.55} transparent opacity={0.94} />
         </mesh>
 
         {/* Geodesic network lattice */}
         <mesh>
           <icosahedronGeometry args={[GLOBE_RADIUS + 0.01, 2]} />
-          <meshBasicMaterial color="#0ea5e9" wireframe transparent opacity={0.22} />
+          <meshBasicMaterial color="#22c57e" wireframe transparent opacity={0.22} />
         </mesh>
 
         {/* Fresnel atmosphere rim */}
@@ -206,7 +206,7 @@ function GlobeRig({ scans = [], onHoverScan, onSelectScan }) {
           <Line
             key={idx}
             points={pts}
-            color="#00e5ff"
+            color="#22c57e"
             lineWidth={1}
             transparent
             opacity={0.42}
@@ -217,7 +217,7 @@ function GlobeRig({ scans = [], onHoverScan, onSelectScan }) {
         {standbyPoints.map((pt, idx) => (
           <mesh key={idx} position={pt}>
             <sphereGeometry args={[0.032, 8, 8]} />
-            <meshBasicMaterial color="#1f6d8c" transparent opacity={0.7} />
+            <meshBasicMaterial color="#3c6e56" transparent opacity={0.75} />
           </mesh>
         ))}
       </group>
@@ -226,17 +226,17 @@ function GlobeRig({ scans = [], onHoverScan, onSelectScan }) {
       <group ref={ringARef} rotation={[Math.PI * 0.44, 0.25, 0]}>
         <mesh>
           <torusGeometry args={[2.35, 0.008, 6, 96]} />
-          <meshBasicMaterial color="#00e5ff" transparent opacity={0.4} />
+          <meshBasicMaterial color="#22c57e" transparent opacity={0.38} />
         </mesh>
         <mesh position={[2.35, 0, 0]}>
           <sphereGeometry args={[0.045, 8, 8]} />
-          <meshBasicMaterial color="#00e5ff" />
+          <meshBasicMaterial color="#22c57e" />
         </mesh>
       </group>
       <group ref={ringBRef} rotation={[-Math.PI * 0.36, -0.4, 0.2]}>
         <mesh>
           <torusGeometry args={[2.62, 0.006, 6, 96]} />
-          <meshBasicMaterial color="#38bdf8" transparent opacity={0.22} />
+          <meshBasicMaterial color="#e06d44" transparent opacity={0.24} />
         </mesh>
       </group>
 
