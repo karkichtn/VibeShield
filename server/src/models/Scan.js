@@ -84,6 +84,39 @@ const ScanSchema = new mongoose.Schema(
       default: () => ({ status: 'pending', findingAnalyses: [], topPriorities: [] }),
     },
     disclaimer: { type: String, required: true },
+    dependencies: {
+      status: {
+        type: String,
+        enum: ['pending', 'completed', 'no_manifests', 'unavailable'],
+        default: 'no_manifests',
+      },
+      totalPackages: { type: Number, default: 0 },
+      vulnerableCount: { type: Number, default: 0 },
+      criticalCount: { type: Number, default: 0 },
+      highCount: { type: Number, default: 0 },
+      vulnerabilities: {
+        type: [
+          {
+            id: String,
+            packageName: String,
+            installedVersion: String,
+            ecosystem: String,
+            severity: { type: String, enum: ['critical', 'high', 'medium', 'low'] },
+            summary: String,
+            fixedVersion: String,
+            upgradeCommand: String,
+            referenceUrl: String,
+          },
+        ],
+        default: [],
+      },
+      checkedAt: { type: Date, default: null },
+    },
+    policyEvaluation: {
+      status: { type: String, enum: ['pass', 'needs_review', 'blocked'], default: 'pass' },
+      violations: { type: [String], default: [] },
+      checkedAt: { type: Date, default: null },
+    },
     // Cryptographically random 64-hex access token stored as SHA-256 hash so raw tokens are never exposed in DB dumps
     accessTokenHash: { type: String, required: true, unique: true, index: true },
   },
@@ -110,6 +143,20 @@ ScanSchema.methods.toPublicReport = function toPublicReport() {
     findings: this.findings,
     aiAnalysis: this.aiAnalysis,
     disclaimer: this.disclaimer,
+    dependencies: this.dependencies || {
+      status: 'no_manifests',
+      totalPackages: 0,
+      vulnerableCount: 0,
+      criticalCount: 0,
+      highCount: 0,
+      vulnerabilities: [],
+      checkedAt: null,
+    },
+    policyEvaluation: this.policyEvaluation || {
+      status: 'pass',
+      violations: [],
+      checkedAt: null,
+    },
   };
 };
 

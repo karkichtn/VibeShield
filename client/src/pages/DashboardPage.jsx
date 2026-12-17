@@ -1,5 +1,5 @@
-import { ArrowRight, CheckCircle2, FileCheck2, Lock, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
+import { ArrowRight, CheckCircle2, Cpu, FileCheck2, KeyRound, Layers, Lock, Radar, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Badge } from '../components/Badge';
 import { EmptyState, FeedbackBanner, LoadingState } from '../components/FeedbackStates';
@@ -9,6 +9,7 @@ import { SceneFallback } from '../components/three/SceneCanvas';
 import { VulnerabilityChart } from '../components/VulnerabilityChart';
 import { useScanHistory } from '../hooks/useScanHistory';
 import { DashboardLayout } from '../layouts/DashboardLayout';
+import { api } from '../services/api';
 import { DEMO_SCAN_REPORT } from '../services/demoReport';
 import { formatShortDate, getScoreColor } from '../utils/formatters';
 
@@ -18,6 +19,11 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const { scans, health, loading, error, reload } = useScanHistory();
   const [hoveredScan, setHoveredScan] = useState(null);
+  const [overview, setOverview] = useState(null);
+
+  useEffect(() => {
+    api.getGovernanceOverview().then(setOverview).catch(() => {});
+  }, [scans.length]);
 
   const totalScans = scans.length;
   const aggregatedCounts = scans.reduce(
@@ -182,8 +188,57 @@ export function DashboardPage() {
           </aside>
         </section>
 
-        {/* 4-pillar live control plane status */}
-        <section className="policy-grid" aria-label="Control plane guardrails">
+        {/* 4-pillar live control plane status & shortcuts */}
+        <section className="policy-grid" aria-label="Control plane modules">
+          <Link to="/apps" className="policy-tile" style={{ color: 'inherit' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Layers size={15} style={{ color: 'var(--emerald)' }} />
+              <Badge variant={(overview?.apps?.pending_review || 0) > 0 ? 'medium' : 'safe'}>
+                {overview ? `${overview.apps.total} app${overview.apps.total === 1 ? '' : 's'}` : 'Registry'}
+              </Badge>
+            </div>
+            <strong style={{ fontSize: 13.5, marginTop: 2 }}>Apps & Review Queue</strong>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              {overview ? `${overview.apps.pending_review} pending · ${overview.apps.blocked} blocked` : 'Release gate & CI exports'}
+            </span>
+          </Link>
+          <Link to="/shadow-ai" className="policy-tile" style={{ color: 'inherit' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Radar size={15} style={{ color: 'var(--emerald)' }} />
+              <Badge variant={(overview?.shadow?.criticalApps || 0) > 0 ? 'critical' : 'safe'}>
+                {overview ? `${overview.shadow.discoveredApps} found` : 'Diagnostic'}
+              </Badge>
+            </div>
+            <strong style={{ fontSize: 13.5, marginTop: 2 }}>Shadow AI Discovery</strong>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              {overview?.shadow?.isSample ? 'Sample log analyzed' : 'Upload proxy/DNS logs'}
+            </span>
+          </Link>
+          <Link to="/vault" className="policy-tile" style={{ color: 'inherit' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <KeyRound size={15} style={{ color: 'var(--emerald)' }} />
+              <Badge variant={overview?.vault?.configured ? 'safe' : 'medium'}>
+                {overview ? `${overview.vault.activeSecrets} key${overview.vault.activeSecrets === 1 ? '' : 's'}` : 'AES-256'}
+              </Badge>
+            </div>
+            <strong style={{ fontSize: 13.5, marginTop: 2 }}>Secrets Vault</strong>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Encrypted at rest · key names only</span>
+          </Link>
+          <Link to="/ai-gateway" className="policy-tile" style={{ color: 'inherit' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Cpu size={15} style={{ color: 'var(--emerald)' }} />
+              <Badge variant={health?.ai?.configured ? 'safe' : 'medium'}>
+                {overview ? `$${((overview.aiGateway.monthlySpendCents || 0) / 100).toFixed(2)}` : 'Gateway'}
+              </Badge>
+            </div>
+            <strong style={{ fontSize: 13.5, marginTop: 2 }}>AI Gateway & Budgets</strong>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              {overview ? `of $${((overview.aiGateway.monthlyBudgetCents || 0) / 100).toFixed(2)} cap · ${overview.aiGateway.blockedCalls} blocked` : (health?.ai?.model || 'gemini-3.5-flash-lite')}
+            </span>
+          </Link>
+        </section>
+
+        <section className="policy-grid" aria-label="Engine guardrails">
           <div className="policy-tile">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Lock size={15} style={{ color: 'var(--emerald)' }} />
@@ -192,14 +247,14 @@ export function DashboardPage() {
               </Badge>
             </div>
             <strong style={{ fontSize: 13.5, marginTop: 2 }}>Access Isolation</strong>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>SHA-256 hashed 256-bit tokens</span>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>SHA-256 tokens & RBAC sessions</span>
           </div>
           <div className="policy-tile">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <CheckCircle2 size={15} style={{ color: 'var(--emerald)' }} />
               <Badge variant="safe">Enforced</Badge>
             </div>
-            <strong style={{ fontSize: 13.5, marginTop: 2 }}>Secrets Vault Filter</strong>
+            <strong style={{ fontSize: 13.5, marginTop: 2 }}>Secrets Redactor</strong>
             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Redacted before save & AI call</span>
           </div>
           <div className="policy-tile">
@@ -209,8 +264,8 @@ export function DashboardPage() {
                 {health?.semgrep?.available ? `v${health.semgrep.version}` : 'Missing'}
               </Badge>
             </div>
-            <strong style={{ fontSize: 13.5, marginTop: 2 }}>Static Engine</strong>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>14 original Semgrep CE rules</span>
+            <strong style={{ fontSize: 13.5, marginTop: 2 }}>Static + OSV Engine</strong>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>14 Semgrep rules + live CVE check</span>
           </div>
           <div className="policy-tile">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -219,7 +274,7 @@ export function DashboardPage() {
                 {health?.ai?.configured ? 'Ready' : 'No Key'}
               </Badge>
             </div>
-            <strong style={{ fontSize: 13.5, marginTop: 2 }}>AI Model Gateway</strong>
+            <strong style={{ fontSize: 13.5, marginTop: 2 }}>Model Allowlist</strong>
             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{health?.ai?.model || 'gemini-3.5-flash-lite'}</span>
           </div>
         </section>

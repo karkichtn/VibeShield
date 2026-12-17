@@ -289,6 +289,7 @@ function parsePaxHeaders(buf) {
  */
 export function extractFilesFromTarBuffer(tarBuffer) {
   const candidates = [];
+  const manifests = {};
   let skippedFiles = 0;
   let offset = 0;
   let pendingLongName = null;
@@ -344,6 +345,16 @@ export function extractFilesFromTarBuffer(tarBuffer) {
     const relPath = slashIdx >= 0 ? rawPath.slice(slashIdx + 1) : rawPath;
     if (!relPath) continue;
 
+    // Capture top-level dependency manifests (in memory only) for OSV CVE lookup
+    const lowerRel = relPath.toLowerCase();
+    if (
+      (lowerRel === 'package.json' || lowerRel === 'package-lock.json' || lowerRel === 'requirements.txt') &&
+      size > 0 &&
+      size <= 512 * 1024
+    ) {
+      manifests[lowerRel] = Buffer.from(tarBuffer.subarray(dataStart, dataEnd)).toString('utf8');
+    }
+
     if (!isSupportedRepoPath(relPath) || size === 0 || size > env.maxFileBytes) {
       skippedFiles += 1;
       continue;
@@ -363,7 +374,7 @@ export function extractFilesFromTarBuffer(tarBuffer) {
     });
   }
 
-  return { candidates, skippedFiles };
+  return { candidates, manifests, skippedFiles };
 }
 
 export function isSupportedRepoPath(filePath) {
@@ -532,6 +543,7 @@ export async function fetchRepositoryToTempDir({ owner, repo, url }) {
       totalBytesScanned: totalBytesWritten,
       truncated,
       skippedFiles,
+      manifests: extracted.manifests || {},
       tempDir,
       cleanup,
     };

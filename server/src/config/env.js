@@ -23,8 +23,10 @@ export const env = {
   geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
   geminiModel: (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim(),
   githubToken: (process.env.GITHUB_TOKEN || '').trim(),
+  vaultMasterKey: (process.env.VAULT_MASTER_KEY || '').trim(),
   clientOrigins: parseOrigins(process.env.CLIENT_ORIGIN),
   semgrepPath: (process.env.SEMGREP_PATH || 'semgrep').trim(),
+  osvTimeoutMs: 12_000,
   maxFiles: 60,
   maxTotalBytes: 1024 * 1024, // 1 MB
   maxFileBytes: 128 * 1024,   // 128 KB per file

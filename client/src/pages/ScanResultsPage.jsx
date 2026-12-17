@@ -9,6 +9,7 @@ import {
   List,
   Loader2,
   Search,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -370,6 +371,60 @@ export function ScanResultsPage() {
                 </strong>
               </div>
             </div>
+
+            {/* Policy Gate Verdict + OSV Dependency CVE Check */}
+            {(scan.policyEvaluation || scan.dependencies) && (
+              <section className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <strong style={{ fontFamily: 'var(--font-display)', fontSize: 15 }}>Release Policy Gate</strong>
+                    <Badge
+                      variant={
+                        scan.policyEvaluation?.status === 'blocked'
+                          ? 'critical'
+                          : scan.policyEvaluation?.status === 'needs_review'
+                            ? 'medium'
+                            : 'safe'
+                      }
+                    >
+                      {(scan.policyEvaluation?.status || 'pass').replace('_', ' ')}
+                    </Badge>
+                  </div>
+                  <div className="ctrl-mono-dim">
+                    OSV Dependencies:{' '}
+                    {scan.dependencies?.status === 'completed'
+                      ? `${scan.dependencies.totalPackages} pkg checked · ${scan.dependencies.vulnerableCount} CVE(s)`
+                      : scan.dependencies?.status === 'unavailable'
+                        ? 'OSV unavailable'
+                        : 'No supported manifests'}
+                  </div>
+                </div>
+
+                {scan.policyEvaluation?.violations?.length > 0 && (
+                  <div className="ctrl-violations">
+                    <ShieldAlert size={14} style={{ flexShrink: 0, color: 'var(--ember)' }} />
+                    <div>
+                      {scan.policyEvaluation.violations.map((v, idx) => (
+                        <div key={idx}>{v}</div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {scan.dependencies?.vulnerabilities?.length > 0 && (
+                  <div className="ctrl-cve-strip">
+                    {scan.dependencies.vulnerabilities.slice(0, 6).map((v) => (
+                      <div key={`${v.packageName}-${v.id}`} className="ctrl-cve-pill">
+                        <SeverityBadge severity={v.severity} />
+                        <strong>{v.packageName}@{v.installedVersion}</strong>
+                        <span className="ctrl-mono-dim">{v.id}</span>
+                        <code>{v.upgradeCommand}</code>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
 
             {/* Interactive 3D Threat Map + Active Vulnerability Inspector */}
             <section className="threat-console-grid">

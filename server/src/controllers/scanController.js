@@ -1,8 +1,11 @@
 import crypto from 'node:crypto';
 import { isDatabaseConnected } from '../config/db.js';
 import { Scan } from '../models/Scan.js';
-import { analyzeFindingsWithGemini } from '../services/geminiService.js';
+import { runGovernedAiAnalysis } from '../services/aiGatewayService.js';
+import { logAuditEvent } from '../services/auditService.js';
+import { scanDependencyManifests } from '../services/dependencyService.js';
 import { fetchRepositoryToTempDir } from '../services/githubService.js';
+import { evaluatePolicy, getOrCreatePolicy, syncScanToGovernedApp } from '../services/policyService.js';
 import { runSemgrepScan } from '../services/semgrepService.js';
 import { AppError } from '../utils/AppError.js';
 import { logger } from '../utils/logger.js';
@@ -37,8 +40,16 @@ export async function createScan(req, res) {
     logger.info('Starting repository scan', { repository: repo.fullName });
 
     fetched = await fetchRepositoryToTempDir(repo);
-    const { findings, scannerErrorsCount } = await runSemgrepScan(fetched.tempDir);
+    const [{ findings, scannerErrorsCount }, dependencies, policy] = await Promise.all([
+      runSemgrepScan(fetched.tempDir),
+      scanDependencyManifests(fetched.manifests),
+      getOrCreatePolicy(),
+    ]);
     const scoring = calculateSecurityScore(findings);
+    const policyEvaluation = evaluatePolicy(
+      { score: scoring.score, severityCounts: scoring.severityCounts, dependencySummary: dependencies },
+      policy
+    );
 
     const { rawToken, tokenHash } = generateAccessToken();
 
@@ -56,6 +67,8 @@ export async function createScan(req, res) {
       scoreLabel: scoring.scoreLabel,
       severityCounts: scoring.severityCounts,
       findings,
+      dependencies,
+      policyEvaluation,
       aiAnalysis: {
         status: findings.length === 0 ? 'no_findings' : 'pending',
         model: null,
@@ -73,6 +86,21 @@ export async function createScan(req, res) {
       },
       disclaimer: SCORE_DISCLAIMER,
       accessTokenHash: tokenHash,
+    });
+
+    await syncScanToGovernedApp(scanDoc, tokenHash, policy, req.user?.email || 'unassigned');
+    await logAuditEvent({
+      user: req.user || null,
+      action: 'scan.created',
+      targetType: 'scan',
+      targetName: fetched.repositoryName,
+      summary: `Scanned ${fetched.repositoryName}: score ${scoring.score}/100, ${findings.length} finding(s), ${dependencies.vulnerableCount} CVE(s), gate=${policyEvaluation.status}`,
+      metadata: {
+        score: scoring.score,
+        findings: findings.length,
+        cves: dependencies.vulnerableCount,
+        policyGate: policyEvaluation.status,
+      },
     });
 
     logger.info('Scan completed and saved', {
@@ -182,7 +210,7 @@ export async function analyzeScan(req, res) {
     });
   }
 
-  const aiAnalysis = await analyzeFindingsWithGemini(scanDoc);
+  const aiAnalysis = await runGovernedAiAnalysis({ scanDoc, scanHash: tokenHash, user: req.user || null });
   scanDoc.aiAnalysis = aiAnalysis;
   await scanDoc.save();
 

@@ -1,7 +1,8 @@
-import { CheckCircle2, Lock, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
+import { CheckCircle2, Lock, Save, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Badge, SeverityBadge } from '../components/Badge';
 import { ScoreMethodologyCard } from '../components/ScoreMethodologyCard';
+import { useAuth } from '../context/AuthContext';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { api } from '../services/api';
 
@@ -23,12 +24,41 @@ const RULES = [
 ];
 
 export function PoliciesPage() {
+  const { user } = useAuth();
   const [health, setHealth] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [policy, setPolicy] = useState(null);
+  const [feedback, setFeedback] = useState('');
+  const [error, setError] = useState('');
+
+  const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
     api.getHealth().then(setHealth).catch(() => setHealth(null));
+    api.getPolicies().then((r) => setPolicy(r.policy)).catch(() => {});
   }, []);
+
+  const handleSavePolicy = async (e) => {
+    e.preventDefault();
+    if (!policy) return;
+    setFeedback('');
+    setError('');
+    try {
+      const res = await api.updatePolicies({
+        blockOnCritical: Boolean(policy.blockOnCritical),
+        blockOnHighCves: Boolean(policy.blockOnHighCves),
+        requireReviewerApproval: Boolean(policy.requireReviewerApproval),
+        minScoreThreshold: Number(policy.minScoreThreshold),
+        defaultAppVisibility: policy.defaultAppVisibility,
+        autoArchiveDays: Number(policy.autoArchiveDays),
+        deploymentTargetLabel: policy.deploymentTargetLabel,
+      });
+      setPolicy(res.policy);
+      setFeedback('Workspace enforcement policy saved to MongoDB and applied to future scans.');
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   const visibleRules = filter === 'all' ? RULES : RULES.filter((r) => r.severity === filter);
 
@@ -106,6 +136,81 @@ export function PoliciesPage() {
             </span>
           </div>
         </section>
+
+        {/* Editable Workspace Enforcement Gate */}
+        {policy && (
+          <form onSubmit={handleSavePolicy} className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <div>
+                <h2 className="card-title">Release Gate Enforcement Policy</h2>
+                <p className="card-subtitle">
+                  Evaluated automatically on every scan and Shadow AI app onboarding.
+                  {!isAdmin && ' Sign in as Admin on Team & Audit to modify.'}
+                </p>
+              </div>
+              {isAdmin && (
+                <button type="submit" className="btn btn-primary btn-sm">
+                  <Save size={13} /> Save policy
+                </button>
+              )}
+            </div>
+
+            {feedback && <div className="ctrl-banner ok">{feedback}</div>}
+            {error && <div className="ctrl-banner err">{error}</div>}
+
+            <div className="ctrl-form-grid-3">
+              <label className="ctrl-check">
+                <input
+                  type="checkbox"
+                  disabled={!isAdmin}
+                  checked={Boolean(policy.blockOnCritical)}
+                  onChange={(e) => setPolicy({ ...policy, blockOnCritical: e.target.checked })}
+                />
+                <span>Block release on Critical Semgrep findings</span>
+              </label>
+              <label className="ctrl-check">
+                <input
+                  type="checkbox"
+                  disabled={!isAdmin}
+                  checked={Boolean(policy.blockOnHighCves)}
+                  onChange={(e) => setPolicy({ ...policy, blockOnHighCves: e.target.checked })}
+                />
+                <span>Block release on Critical/High OSV CVEs</span>
+              </label>
+              <label className="ctrl-check">
+                <input
+                  type="checkbox"
+                  disabled={!isAdmin}
+                  checked={Boolean(policy.requireReviewerApproval)}
+                  onChange={(e) => setPolicy({ ...policy, requireReviewerApproval: e.target.checked })}
+                />
+                <span>Require reviewer approval before release</span>
+              </label>
+            </div>
+
+            <div className="ctrl-form-grid-4">
+              <label className="ctrl-field">
+                <span>Min score threshold (0-100)</span>
+                <input type="number" min={0} max={100} disabled={!isAdmin} className="ctrl-input" value={policy.minScoreThreshold ?? 65} onChange={(e) => setPolicy({ ...policy, minScoreThreshold: Number(e.target.value) })} />
+              </label>
+              <label className="ctrl-field">
+                <span>Default app visibility</span>
+                <select disabled={!isAdmin} className="ctrl-input" value={policy.defaultAppVisibility || 'private'} onChange={(e) => setPolicy({ ...policy, defaultAppVisibility: e.target.value })}>
+                  <option value="private">private</option>
+                  <option value="workspace">workspace</option>
+                </select>
+              </label>
+              <label className="ctrl-field">
+                <span>Auto-archive stale apps (days)</span>
+                <input type="number" min={7} max={730} disabled={!isAdmin} className="ctrl-input" value={policy.autoArchiveDays ?? 90} onChange={(e) => setPolicy({ ...policy, autoArchiveDays: Number(e.target.value) })} />
+              </label>
+              <label className="ctrl-field">
+                <span>Default deployment destination</span>
+                <input disabled={!isAdmin} className="ctrl-input" value={policy.deploymentTargetLabel || ''} onChange={(e) => setPolicy({ ...policy, deploymentTargetLabel: e.target.value })} />
+              </label>
+            </div>
+          </form>
+        )}
 
         {/* Active Semgrep Rules Table */}
         <section className="card">

@@ -2,6 +2,7 @@ import { isDatabaseConnected } from '../config/db.js';
 import { env } from '../config/env.js';
 import { isGeminiConfigured } from '../services/geminiService.js';
 import { checkSemgrepAvailability } from '../services/semgrepService.js';
+import { isVaultConfigured } from '../utils/cryptoBox.js';
 
 export async function getHealth(_req, res) {
   const semgrep = await checkSemgrepAvailability();
@@ -19,6 +20,9 @@ export async function getHealth(_req, res) {
     ai: {
       configured: aiConfigured,
       model: env.geminiModel,
+    },
+    vault: {
+      configured: isVaultConfigured(),
     },
     github: {
       tokenConfigured: Boolean(env.githubToken),

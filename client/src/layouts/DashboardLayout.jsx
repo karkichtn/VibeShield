@@ -1,20 +1,28 @@
 import {
+  Cpu,
   Crosshair,
+  Database,
   FileCheck2,
   History,
   Home,
   Info,
+  KeyRound,
+  Layers,
   LayoutDashboard,
   Menu,
+  Radar,
   ShieldCheck,
+  Users,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo';
 import { ScanForm } from '../components/ScanForm';
+import { useAuth } from '../context/AuthContext';
 
 export function DashboardLayout({ title, crumb = 'Control Plane', health, children, onScanCreated }) {
+  const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickScanOpen, setQuickScanOpen] = useState(false);
 
@@ -22,11 +30,13 @@ export function DashboardLayout({ title, crumb = 'Control Plane', health, childr
   const dbOk = Boolean(health?.database?.connected);
   const aiOk = Boolean(health?.ai?.configured);
 
+  const closeNav = () => setSidebarOpen(false);
+
   return (
     <div className="dashboard-shell">
       <div
         className={`sidebar-overlay ${sidebarOpen ? 'open' : ''}`}
-        onClick={() => setSidebarOpen(false)}
+        onClick={closeNav}
         aria-hidden="true"
       />
 
@@ -37,69 +47,72 @@ export function DashboardLayout({ title, crumb = 'Control Plane', health, childr
 
         <div className="sidebar-section-label">Control Plane</div>
         <nav className="sidebar-nav">
-          <NavLink
-            to="/dashboard"
-            className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
-            onClick={() => setSidebarOpen(false)}
-          >
-            <span className="sidebar-link-main">
-              <LayoutDashboard size={15} />
-              Overview
-            </span>
+          <NavLink to="/dashboard" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeNav}>
+            <span className="sidebar-link-main"><LayoutDashboard size={15} />Overview</span>
           </NavLink>
-          <NavLink
-            to="/history"
-            className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
-            onClick={() => setSidebarOpen(false)}
-          >
-            <span className="sidebar-link-main">
-              <History size={15} />
-              Scan History
-            </span>
+          <NavLink to="/apps" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeNav}>
+            <span className="sidebar-link-main"><Layers size={15} />Apps & Review</span>
           </NavLink>
-          <NavLink
-            to="/policies"
-            className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
-            onClick={() => setSidebarOpen(false)}
-          >
-            <span className="sidebar-link-main">
-              <ShieldCheck size={15} />
-              Policies & Rules
-            </span>
+          <NavLink to="/shadow-ai" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeNav}>
+            <span className="sidebar-link-main"><Radar size={15} />Shadow AI</span>
           </NavLink>
-          <NavLink
-            to="/scans/demo"
-            className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
-            onClick={() => setSidebarOpen(false)}
-          >
-            <span className="sidebar-link-main">
-              <FileCheck2 size={15} />
-              Demo Report
-            </span>
+          <NavLink to="/history" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeNav}>
+            <span className="sidebar-link-main"><History size={15} />Scan History</span>
+          </NavLink>
+        </nav>
+
+        <div className="sidebar-section-label">Governance</div>
+        <nav className="sidebar-nav">
+          <NavLink to="/policies" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeNav}>
+            <span className="sidebar-link-main"><ShieldCheck size={15} />Policies & Rules</span>
+          </NavLink>
+          <NavLink to="/vault" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeNav}>
+            <span className="sidebar-link-main"><KeyRound size={15} />Secrets Vault</span>
+          </NavLink>
+          <NavLink to="/ai-gateway" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeNav}>
+            <span className="sidebar-link-main"><Cpu size={15} />AI Gateway</span>
+          </NavLink>
+          <NavLink to="/data-access" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeNav}>
+            <span className="sidebar-link-main"><Database size={15} />Data Access & RLS</span>
+          </NavLink>
+          <NavLink to="/team" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeNav}>
+            <span className="sidebar-link-main"><Users size={15} />Team & Audit</span>
           </NavLink>
         </nav>
 
         <div className="sidebar-section-label">Platform</div>
         <nav className="sidebar-nav">
-          <NavLink
-            to="/about"
-            className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
-            onClick={() => setSidebarOpen(false)}
-          >
-            <span className="sidebar-link-main">
-              <Info size={15} />
-              Architecture
-            </span>
+          <NavLink to="/scans/demo" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeNav}>
+            <span className="sidebar-link-main"><FileCheck2 size={15} />Demo Report</span>
           </NavLink>
-          <Link to="/" className="sidebar-link" onClick={() => setSidebarOpen(false)}>
-            <span className="sidebar-link-main">
-              <Home size={15} />
-              Landing Page
-            </span>
+          <NavLink to="/about" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeNav}>
+            <span className="sidebar-link-main"><Info size={15} />Architecture</span>
+          </NavLink>
+          <Link to="/" className="sidebar-link" onClick={closeNav}>
+            <span className="sidebar-link-main"><Home size={15} />Landing Page</span>
           </Link>
         </nav>
 
         <div className="sidebar-footer">
+          <Link
+            to="/team"
+            className="sidebar-link"
+            style={{
+              marginBottom: 8,
+              border: '1px solid var(--line-dim)',
+              background: 'var(--bg-panel)',
+              fontSize: 12,
+            }}
+            onClick={closeNav}
+          >
+            <span className="sidebar-link-main" style={{ minWidth: 0 }}>
+              <Users size={13} style={{ color: user ? 'var(--emerald)' : 'var(--text-muted)' }} />
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {user ? `${user.name} (${user.role})` : 'Sign in to workspace'}
+              </span>
+            </span>
+          </Link>
+
           <div className="system-status-card" aria-label="Backend engine status">
             <div className="status-card-head">
               <span>Engine Status</span>
@@ -180,7 +193,7 @@ export function DashboardLayout({ title, crumb = 'Control Plane', health, childr
                   Scan a public GitHub repository
                 </h2>
                 <p className="card-subtitle">
-                  Isolated Semgrep static analysis without executing repository code.
+                  Semgrep static analysis + OSV CVE lookup + policy gate evaluation.
                 </p>
               </div>
               <button

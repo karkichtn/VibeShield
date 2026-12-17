@@ -1,8 +1,9 @@
 import { rateLimit } from 'express-rate-limit';
+import { env } from '../config/env.js';
 
 export const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 180,
+  max: env.isProduction ? 240 : 1200,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: {
@@ -22,6 +23,19 @@ export const scanLimiter = rateLimit({
     error: {
       code: 'SCAN_RATE_LIMITED',
       message: 'Scan rate limit reached. Please wait a few minutes before starting another scan.',
+    },
+  },
+});
+
+export const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    error: {
+      code: 'AUTH_RATE_LIMITED',
+      message: 'Too many authentication attempts. Please wait a few minutes.',
     },
   },
 });
