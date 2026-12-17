@@ -1,0 +1,24 @@
+{
+  "name": "vibeshield-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "VibeShield backend API, GitHub repository fetcher, Semgrep scanner, and Gemini AI analysis service",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@google/genai": "^1.30.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.0",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "mongoose": "^9.13.6"
+  }
+}

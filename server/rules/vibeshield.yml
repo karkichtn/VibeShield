@@ -1,0 +1,281 @@
+# VibeShield Original Static Analysis Rules
+# Authored exclusively for VibeShield (no rules copied from semgrep/semgrep-rules).
+# Remember: static analysis produces potential false positives and is not a penetration test.
+
+rules:
+  - id: vibeshield.secrets.aws-access-key
+    languages:
+      - regex
+    severity: ERROR
+    message: Potential hardcoded AWS access key ID detected in source or configuration file.
+    patterns:
+      - pattern-regex: \b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b
+      - pattern-not-regex: (?:EXAMPLE|DUMMY|SAMPLE|PLACEHOLDER|000000000000|XXXXXXXXXXXX)
+    metadata:
+      title: Hardcoded AWS Access Key ID
+      vibeshieldSeverity: critical
+      category: Secrets & Credentials
+      cwe: CWE-798
+      owaspReference: A07:2021 Identification and Authentication Failures
+      explanation: Long-lived AWS access key identifiers committed to source control expose cloud infrastructure to unauthorized access if paired with a secret key.
+      recommendedFix: Revoke and rotate the key in AWS IAM immediately, move credentials to environment variables or AWS Secrets Manager, and prefer short-lived IAM roles/OIDC federation.
+
+  - id: vibeshield.secrets.aws-secret-key-assignment
+    languages:
+      - regex
+    severity: ERROR
+    message: Potential hardcoded AWS secret access key assignment detected.
+    patterns:
+      - pattern-regex: '(?i)aws[_-]?secret[_-]?access[_-]?key\s*[:=]\s*["'']?[A-Za-z0-9/+=]{40}["'']?'
+      - pattern-not-regex: (?i)(?:example|placeholder|your[_-]|changeme|dummy|sample|process\.env|os\.environ)
+    metadata:
+      title: Hardcoded AWS Secret Access Key
+      vibeshieldSeverity: critical
+      category: Secrets & Credentials
+      cwe: CWE-798
+      owaspReference: A07:2021 Identification and Authentication Failures
+      explanation: Hardcoding an AWS secret access key directly in code or configuration allows anyone with repository access to authenticate as that IAM principal.
+      recommendedFix: Rotate the AWS credential immediately, remove it from repository history, and inject credentials at runtime via IAM roles or a managed secrets vault.
+
+  - id: vibeshield.secrets.private-key-exposure
+    languages:
+      - regex
+    severity: ERROR
+    message: Embedded private cryptographic key header detected in repository file.
+    patterns:
+      - pattern-regex: -----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----
+      - pattern-not-regex: (?:EXAMPLE|MOCK|FAKE|TEST_ONLY|PLACEHOLDER)
+    metadata:
+      title: Exposed Private Cryptographic Key
+      vibeshieldSeverity: critical
+      category: Secrets & Credentials
+      cwe: CWE-321
+      owaspReference: A02:2021 Cryptographic Failures
+      explanation: Storing private TLS, SSH, or signing keys in a public repository allows attackers to impersonate services, decrypt intercepted traffic, or forge signed tokens.
+      recommendedFix: Treat the key as compromised, generate a new key pair, revoke the old certificate/key, and load private keys from secure secret management at runtime.
+
+  - id: vibeshield.secrets.hardcoded-api-key
+    languages:
+      - regex
+    severity: ERROR
+    message: Potential hardcoded third-party API key or service token detected.
+    patterns:
+      - pattern-either:
+          - pattern-regex: \b(?:sk-ant-[A-Za-z0-9_-]{20,}|sk-proj-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{32,})\b
+          - pattern-regex: \b(?:sk_live_[A-Za-z0-9]{20,}|rk_live_[A-Za-z0-9]{20,})\b
+          - pattern-regex: \b(?:ghp_[A-Za-z0-9]{30,}|gho_[A-Za-z0-9]{30,}|ghs_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})\b
+          - pattern-regex: \bAIza[0-9A-Za-z_-]{35}\b
+          - pattern-regex: \bxox[baprs]-[0-9A-Za-z-]{20,}\b
+          - pattern-regex: '(?i)[A-Za-z0-9_]*(?:api[_-]?key|openai[_-]?api[_-]?key|gemini[_-]?api[_-]?key|stripe[_-]?key|sendgrid[_-]?key)\b\s*[:=]\s*["''][A-Za-z0-9_\-.]{18,}["'']'
+      - pattern-not-regex: '(?i)[:=]\s*["''][^"'']*(?:your[_-]|example|placeholder|changeme|dummy|sample|fake|test[_-]?key|\*{4,}|xxxx+)[^"'']*["'']'
+      - pattern-not-regex: (?i)(?:process\.env|os\.environ|getenv)
+    metadata:
+      title: Hardcoded API Key or Service Token
+      vibeshieldSeverity: high
+      category: Secrets & Credentials
+      cwe: CWE-798
+      owaspReference: A07:2021 Identification and Authentication Failures
+      explanation: Embedded API keys in repositories can be scraped automatically within seconds, leading to unauthorized API usage, billing abuse, or data exfiltration.
+      recommendedFix: Revoke and regenerate the exposed key, move it to server-side environment variables, and add secret scanning to pre-commit and CI workflows.
+
+  - id: vibeshield.secrets.hardcoded-password-token
+    languages:
+      - regex
+    severity: WARNING
+    message: Potential hardcoded password, signing secret, or auth token literal detected.
+    patterns:
+      - pattern-regex: '(?i)[A-Za-z0-9_]*(?:password|passwd|db[_-]?password|jwt[_-]?secret|session[_-]?secret|client[_-]?secret|auth[_-]?token|api[_-]?secret)\b\s*[:=]\s*["''][^"''\s$\{]{8,}["'']'
+      - pattern-not-regex: '(?i)[:=]\s*["''](?:[^"'']*(?:example|placeholder|your[_-]|changeme|change[_-]?me|replace[_-]?me|dummy|sample|fake|localhost|<[^>]+>|\*{3,}|xxxx+|0000+)[^"'']*|password123|secret123|test[_-]?secret)["'']'
+      - pattern-not-regex: (?i)(?:process\.env|os\.environ|getenv)
+    metadata:
+      title: Hardcoded Password or Auth Token
+      vibeshieldSeverity: high
+      category: Secrets & Credentials
+      cwe: CWE-798
+      owaspReference: A07:2021 Identification and Authentication Failures
+      explanation: Hardcoded passwords, JWT secrets, or authentication tokens allow attackers who read the codebase to bypass authentication or forge session tokens.
+      recommendedFix: Load credentials and signing secrets from environment variables or a dedicated secrets manager, and rotate any credential that appeared in source control.
+
+  - id: vibeshield.js.unsafe-eval
+    languages:
+      - javascript
+      - typescript
+    severity: ERROR
+    message: Unsafe call to eval() executes strings as arbitrary JavaScript code.
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: window.eval(...)
+          - pattern: globalThis.eval(...)
+    metadata:
+      title: Unsafe eval() Code Execution
+      vibeshieldSeverity: high
+      category: Injection & Code Execution
+      cwe: CWE-95
+      owaspReference: A03:2021 Injection
+      explanation: Calling eval() dynamically compiles and runs arbitrary code strings. If any part of the input is user-controlled, attackers can execute malicious scripts or server code.
+      recommendedFix: Replace eval() with safe data parsing such as JSON.parse(), explicit lookup maps, or a sandboxed expression evaluator with an allowlisted grammar.
+
+  - id: vibeshield.js.dynamic-function
+    languages:
+      - javascript
+      - typescript
+    severity: ERROR
+    message: Dynamic Function() constructor executes runtime strings as JavaScript.
+    patterns:
+      - pattern-either:
+          - pattern: new Function(...)
+          - pattern: Function(...)
+          - pattern: window.Function(...)
+          - pattern: globalThis.Function(...)
+    metadata:
+      title: Dynamic Function() Constructor
+      vibeshieldSeverity: high
+      category: Injection & Code Execution
+      cwe: CWE-95
+      owaspReference: A03:2021 Injection
+      explanation: Like eval(), the Function constructor evaluates strings as executable code at runtime, creating severe XSS or remote code execution risks when paired with dynamic inputs.
+      recommendedFix: Eliminate runtime code generation. Use static function references, declarative configuration objects, or a safe parser instead.
+
+  - id: vibeshield.js.unsafe-innerhtml
+    languages:
+      - javascript
+      - typescript
+    severity: WARNING
+    message: Direct DOM HTML injection sink detected (innerHTML / outerHTML / insertAdjacentHTML / document.write).
+    patterns:
+      - pattern-either:
+          - pattern: $EL.innerHTML = $VAL
+          - pattern: $EL.outerHTML = $VAL
+          - pattern: $EL.insertAdjacentHTML($POS, $VAL)
+          - pattern: document.write(...)
+      - pattern-not: $EL.innerHTML = ""
+      - pattern-not: $EL.innerHTML = ''
+    metadata:
+      title: Unsafe innerHTML / DOM Injection Sink
+      vibeshieldSeverity: medium
+      category: Cross-Site Scripting (XSS)
+      cwe: CWE-79
+      owaspReference: A03:2021 Injection
+      explanation: Assigning untrusted or unescaped markup to innerHTML, outerHTML, insertAdjacentHTML, or document.write allows attackers to inject executable script tags and steal user sessions.
+      recommendedFix: Prefer safe text APIs such as textContent or framework templating. If HTML rendering is strictly required, sanitize the markup with a maintained library like DOMPurify first.
+
+  - id: vibeshield.react.dangerously-set-inner-html
+    languages:
+      - javascript
+      - typescript
+    severity: WARNING
+    message: React dangerouslySetInnerHTML bypasses automatic XSS escaping.
+    patterns:
+      - pattern-either:
+          - pattern: "<$TAG ... dangerouslySetInnerHTML={{ __html: $VAL }} ... />"
+          - pattern: "<$TAG ... dangerouslySetInnerHTML={{ __html: $VAL }} ...>...</$TAG>"
+          - pattern: "<$TAG ... dangerouslySetInnerHTML={$VAL} ... />"
+          - pattern: "<$TAG ... dangerouslySetInnerHTML={$VAL} ...>...</$TAG>"
+    metadata:
+      title: Dangerous dangerouslySetInnerHTML Usage
+      vibeshieldSeverity: medium
+      category: Cross-Site Scripting (XSS)
+      cwe: CWE-79
+      owaspReference: A03:2021 Injection
+      explanation: dangerouslySetInnerHTML opts out of React's built-in output escaping. Rendering unsanitized user, API, or LLM-generated HTML can introduce cross-site scripting vulnerabilities.
+      recommendedFix: Render structured React JSX elements whenever possible. If raw HTML is unavoidable, sanitize it with DOMPurify using a strict tag/attribute allowlist right before rendering.
+
+  - id: vibeshield.node.unsafe-child-process
+    languages:
+      - javascript
+      - typescript
+    severity: ERROR
+    message: Potentially unsafe shell execution via child_process detected.
+    patterns:
+      - pattern-either:
+          - pattern: exec($CMD, ...)
+          - pattern: execSync($CMD, ...)
+          - pattern: child_process.exec($CMD, ...)
+          - pattern: child_process.execSync($CMD, ...)
+          - pattern: "spawn($CMD, $ARGS, { ..., shell: true, ... })"
+          - pattern: "spawnSync($CMD, $ARGS, { ..., shell: true, ... })"
+          - pattern: "execFile($CMD, $ARGS, { ..., shell: true, ... })"
+          - pattern: "execFileSync($CMD, $ARGS, { ..., shell: true, ... })"
+    metadata:
+      title: Unsafe child_process Shell Execution
+      vibeshieldSeverity: critical
+      category: Command Injection
+      cwe: CWE-78
+      owaspReference: A03:2021 Injection
+      explanation: "Invoking system commands through a shell (exec, execSync, or shell: true) makes applications vulnerable to command injection if any interpolated string contains attacker-controlled data."
+      recommendedFix: "Use execFile or spawn with a fixed executable path, pass arguments as a discrete array, keep shell: false, and strictly validate all dynamic arguments against an allowlist."
+
+  - id: vibeshield.tls.disabled-verification-js
+    languages:
+      - javascript
+      - typescript
+    severity: ERROR
+    message: TLS certificate verification appears to be disabled.
+    patterns:
+      - pattern-either:
+          - pattern: "{ ..., rejectUnauthorized: false, ... }"
+          - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+          - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
+          - pattern: process.env["NODE_TLS_REJECT_UNAUTHORIZED"] = "0"
+    metadata:
+      title: Disabled TLS Certificate Verification
+      vibeshieldSeverity: high
+      category: Transport Security
+      cwe: CWE-295
+      owaspReference: A02:2021 Cryptographic Failures
+      explanation: Disabling TLS certificate validation allows man-in-the-middle attackers to intercept, read, and tamper with encrypted HTTPS traffic silently.
+      recommendedFix: "Remove rejectUnauthorized: false and NODE_TLS_REJECT_UNAUTHORIZED=0. For internal or self-signed certificates, configure a trusted CA bundle via the ca option or NODE_EXTRA_CA_CERTS."
+
+  - id: vibeshield.tls.disabled-verification-python
+    languages:
+      - python
+    severity: ERROR
+    message: TLS certificate verification disabled in Python HTTP or SSL client.
+    patterns:
+      - pattern-either:
+          - pattern: requests.$METHOD(..., verify=False, ...)
+          - pattern: httpx.$METHOD(..., verify=False, ...)
+          - pattern: ssl._create_unverified_context(...)
+    metadata:
+      title: Disabled TLS Certificate Verification (Python)
+      vibeshieldSeverity: high
+      category: Transport Security
+      cwe: CWE-295
+      owaspReference: A02:2021 Cryptographic Failures
+      explanation: Passing verify=False or using an unverified SSL context disables server identity verification and exposes traffic to interception.
+      recommendedFix: Keep TLS verification enabled (verify=True) or pass the path to an explicit CA certificate bundle.
+
+  - id: vibeshield.tls.disabled-verification-env
+    languages:
+      - regex
+    severity: WARNING
+    message: Environment configuration disables Node.js TLS verification.
+    patterns:
+      - pattern-regex: 'NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*["'']?0["'']?'
+    metadata:
+      title: TLS Verification Disabled in Config
+      vibeshieldSeverity: high
+      category: Transport Security
+      cwe: CWE-295
+      owaspReference: A02:2021 Cryptographic Failures
+      explanation: Setting NODE_TLS_REJECT_UNAUTHORIZED=0 disables certificate validation globally for every HTTPS connection in the Node.js process.
+      recommendedFix: Remove NODE_TLS_REJECT_UNAUTHORIZED=0 and trust internal certificates using NODE_EXTRA_CA_CERTS instead.
+
+  - id: vibeshield.python.unsafe-eval-exec
+    languages:
+      - python
+    severity: ERROR
+    message: Unsafe Python eval() or exec() detected.
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: exec(...)
+    metadata:
+      title: Unsafe Python eval() / exec()
+      vibeshieldSeverity: high
+      category: Injection & Code Execution
+      cwe: CWE-95
+      owaspReference: A03:2021 Injection
+      explanation: Python eval() and exec() execute arbitrary code expressions. If fed untrusted input, they can lead directly to remote code execution on the host.
+      recommendedFix: Use ast.literal_eval() for safe parsing of Python literals, json.loads() for JSON payloads, or explicit allowlisted dispatch tables.

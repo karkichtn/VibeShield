@@ -1,0 +1,16 @@
+{
+  "name": "vibeshield",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VibeShield — AI-Powered Application Security Auditor (Build with AI. Scan before you ship.)",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build:client": "npm --prefix client run build",
+    "test": "npm --prefix server test"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
