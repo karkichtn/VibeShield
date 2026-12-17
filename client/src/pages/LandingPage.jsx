@@ -346,8 +346,8 @@ export function LandingPage() {
                 {scanning
                   ? 'Active scan · Locking rules'
                   : heroProgress > 0.72
-                  ? 'All controls locked inside perimeter'
-                  : 'Your secured perimeter'}
+                    ? 'All controls locked inside perimeter'
+                    : 'Your secured perimeter'}
               </div>
             </div>
           </div>
@@ -367,7 +367,7 @@ export function LandingPage() {
               </span>
             </div>
 
-            <div style={{ maxWidth: 'var(--content-max)', margin: '0 auto', padding: '0 28px' }}>
+            <div className="container">
               <div className="iso-progress-track">
                 <div className="iso-progress-fill" style={{ width: `${heroProgress * 100}%` }} />
                 <div className="iso-progress-thumb" style={{ left: `${heroProgress * 100}%` }} />

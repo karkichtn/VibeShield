@@ -313,7 +313,7 @@ export default function IsoCubeHero({ scrollProgress = 0, scanning = false }) {
 
   return (
     <SceneCanvas
-      camera={{ position: [6.2, 5.1, 6.8], fov: 32 }}
+      camera={{ position: [6.8, 5.45, 7.45], fov: 30 }}
       fallbackLabel="VIBESHIELD // SECURED PERIMETER"
     >
       <IsoPerimeterRig progressRef={progressRef} scanning={scanning} />
