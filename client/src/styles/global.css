@@ -7,12 +7,13 @@
 html {
   color-scheme: dark;
   scroll-behavior: smooth;
+  background: var(--bg-void);
 }
 
 body {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.55;
   color: var(--text-primary);
   background: var(--bg-void);
@@ -34,18 +35,16 @@ textarea {
   font-size: inherit;
 }
 
-code,
-pre,
-.mono {
-  font-family: var(--font-mono);
+h1, h2, h3, h4, p {
+  margin: 0;
 }
 
-h1,
-h2,
-h3,
-h4,
-p {
-  margin: 0;
+h1, h2, h3 {
+  font-family: var(--font-display);
+}
+
+code, pre, .mono {
+  font-family: var(--font-mono);
 }
 
 .tabular {
@@ -64,30 +63,26 @@ p {
   border: 0;
 }
 
-/* Custom subtle scrollbars */
+/* Precision scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
-
 ::-webkit-scrollbar-track {
   background: var(--bg-void);
 }
-
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.22);
-  border-radius: 4px;
+  background: rgba(56, 189, 248, 0.22);
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.35);
+  background: rgba(0, 229, 255, 0.45);
 }
 
-/* Subtle keyframes */
-@keyframes fadeSlideUp {
+/* Subtle tactical animations */
+@keyframes pageEnter {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -95,46 +90,123 @@ p {
   }
 }
 
-@keyframes pulseSoft {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.55;
-    transform: scale(0.92);
-  }
-}
-
 @keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  to { transform: rotate(360deg); }
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
+@keyframes scanBeamVertical {
+  0% { transform: translateY(-100%); opacity: 0; }
+  20% { opacity: 0.7; }
+  80% { opacity: 0.7; }
+  100% { transform: translateY(220%); opacity: 0; }
+}
+
+@keyframes ledPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.38; }
+}
+
+@keyframes radarSweep {
+  to { transform: rotate(360deg); }
 }
 
 .animate-in {
-  animation: fadeSlideUp 0.42s var(--ease-out) both;
+  animation: pageEnter 0.38s var(--ease-cyber) both;
 }
 
 .spin {
   animation: spin 0.9s linear infinite;
 }
 
+/* Subtle global tactical grain/scanlines overlay */
+.cyber-scanlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(0, 229, 255, 0.012) 4px
+  );
+  opacity: 0.6;
+}
+
+/* Bracketed HUD corner utility */
+.hud-frame {
+  position: relative;
+  background: var(--bg-panel);
+  border: 1px solid var(--line-dim);
+}
+
+.hud-frame::before,
+.hud-frame::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  border-color: var(--cyan);
+  opacity: 0.55;
+  transition: opacity var(--t-fast);
+}
+
+.hud-frame::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1.5px solid var(--cyan);
+  border-left: 1.5px solid var(--cyan);
+}
+
+.hud-frame::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1.5px solid var(--cyan);
+  border-right: 1.5px solid var(--cyan);
+}
+
+.hud-frame:hover::before,
+.hud-frame:hover::after {
+  opacity: 1;
+}
+
+/* Monospace telemetry micro-labels */
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.kicker::before {
+  content: '';
+  width: 14px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+.meta-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .cyber-scanlines {
+    display: none;
   }
 }

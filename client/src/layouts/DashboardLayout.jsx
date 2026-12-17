@@ -1,11 +1,11 @@
 import {
+  Crosshair,
   FileCheck2,
   History,
   Home,
   Info,
   LayoutDashboard,
   Menu,
-  Plus,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -13,7 +13,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo';
 import { ScanForm } from '../components/ScanForm';
 
-export function DashboardLayout({ title, health, children, onScanCreated }) {
+export function DashboardLayout({ title, crumb = 'CYBER OPS', health, children, onScanCreated }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickScanOpen, setQuickScanOpen] = useState(false);
 
@@ -23,6 +23,7 @@ export function DashboardLayout({ title, health, children, onScanCreated }) {
 
   return (
     <div className="dashboard-shell">
+      <div className="cyber-scanlines" aria-hidden="true" />
       <div
         className={`sidebar-overlay ${sidebarOpen ? 'open' : ''}`}
         onClick={() => setSidebarOpen(false)}
@@ -34,54 +35,72 @@ export function DashboardLayout({ title, health, children, onScanCreated }) {
           <BrandLogo to="/" showSub />
         </div>
 
-        <div className="sidebar-section-label">Workspace</div>
+        <div className="sidebar-section-label">Operations</div>
         <nav className="sidebar-nav">
           <NavLink
             to="/dashboard"
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={() => setSidebarOpen(false)}
           >
-            <LayoutDashboard size={17} />
-            Dashboard
+            <span className="sidebar-link-main">
+              <LayoutDashboard size={15} />
+              Ops Dashboard
+            </span>
+            <span className="sidebar-link-idx">01</span>
           </NavLink>
           <NavLink
             to="/history"
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={() => setSidebarOpen(false)}
           >
-            <History size={17} />
-            Scan History
+            <span className="sidebar-link-main">
+              <History size={15} />
+              Scan Timeline
+            </span>
+            <span className="sidebar-link-idx">02</span>
           </NavLink>
           <NavLink
             to="/scans/demo"
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={() => setSidebarOpen(false)}
           >
-            <FileCheck2 size={17} />
-            Demo Report
+            <span className="sidebar-link-main">
+              <FileCheck2 size={15} />
+              Demo Report
+            </span>
+            <span className="sidebar-link-idx">03</span>
           </NavLink>
         </nav>
 
-        <div className="sidebar-section-label" style={{ marginTop: 14 }}>Resources</div>
+        <div className="sidebar-section-label">System</div>
         <nav className="sidebar-nav">
           <NavLink
             to="/about"
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={() => setSidebarOpen(false)}
           >
-            <Info size={17} />
-            About & Methodology
+            <span className="sidebar-link-main">
+              <Info size={15} />
+              Architecture
+            </span>
+            <span className="sidebar-link-idx">04</span>
           </NavLink>
           <Link to="/" className="sidebar-link" onClick={() => setSidebarOpen(false)}>
-            <Home size={17} />
-            Landing Page
+            <span className="sidebar-link-main">
+              <Home size={15} />
+              Landing Lab
+            </span>
+            <span className="sidebar-link-idx">00</span>
           </Link>
         </nav>
 
         <div className="sidebar-footer">
           <div className="system-status-card" aria-label="Backend engine status">
-            <div style={{ fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-muted)', fontWeight: 600 }}>
-              Engine Status
+            <div className="status-card-head">
+              <span>Engine Status</span>
+              <span style={{ color: health && dbOk && semgrepOk ? 'var(--safe)' : 'var(--medium)' }}>
+                {health ? 'LIVE' : 'WAIT'}
+              </span>
             </div>
             <div className="status-row">
               <span>API & MongoDB</span>
@@ -117,19 +136,22 @@ export function DashboardLayout({ title, health, children, onScanCreated }) {
               onClick={() => setSidebarOpen(true)}
               aria-label="Open sidebar navigation"
             >
-              <Menu size={18} />
+              <Menu size={17} />
             </button>
+            <span className="topbar-crumb">{crumb} //</span>
             <div className="topbar-title">{title}</div>
           </div>
 
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => setQuickScanOpen(true)}
-          >
-            <Plus size={15} />
-            Quick Scan
-          </button>
+          <div className="topbar-right">
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => setQuickScanOpen(true)}
+            >
+              <Crosshair size={13} />
+              Quick Scan
+            </button>
+          </div>
         </header>
 
         <main className="dashboard-main">{children}</main>
@@ -145,14 +167,15 @@ export function DashboardLayout({ title, health, children, onScanCreated }) {
             if (e.target === e.currentTarget) setQuickScanOpen(false);
           }}
         >
-          <div className="modal-panel">
+          <div className="modal-panel hud-frame">
             <div className="card-header">
               <div>
-                <h2 id="quick-scan-title" className="card-title" style={{ fontSize: 18 }}>
-                  Start a Repository Security Scan
+                <span className="kicker">Command // Quick Scan</span>
+                <h2 id="quick-scan-title" className="card-title" style={{ fontSize: 19, marginTop: 6 }}>
+                  Target Public Repository
                 </h2>
                 <p className="card-subtitle">
-                  Submit a public GitHub repository to run VibeShield’s local Semgrep rules.
+                  Runs isolated Semgrep static analysis without executing repository code.
                 </p>
               </div>
               <button
@@ -161,11 +184,12 @@ export function DashboardLayout({ title, health, children, onScanCreated }) {
                 onClick={() => setQuickScanOpen(false)}
                 aria-label="Close modal"
               >
-                <X size={18} />
+                <X size={17} />
               </button>
             </div>
             <ScanForm
               compact
+              inputId="repo-url-modal"
               onSuccess={(res) => {
                 setQuickScanOpen(false);
                 if (onScanCreated) onScanCreated(res);

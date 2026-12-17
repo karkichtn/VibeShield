@@ -1,77 +1,74 @@
 :root {
-  /* Surfaces */
-  --bg-void: #06080d;
-  --bg-base: #0a0d14;
-  --bg-surface: #10141f;
-  --bg-surface-hover: #141927;
-  --bg-elevated: #171c2b;
-  --bg-input: #0d111a;
+  /* Deep obsidian cyber laboratory surfaces */
+  --bg-void: #020509;
+  --bg-base: #050a11;
+  --bg-panel: #08101a;
+  --bg-panel-elevated: #0c1724;
+  --bg-panel-hover: #101e2e;
+  --bg-input: #040910;
+  --bg-glass: rgba(6, 13, 22, 0.72);
 
-  /* Borders */
-  --border-subtle: rgba(148, 163, 184, 0.11);
-  --border-default: rgba(148, 163, 184, 0.18);
-  --border-strong: rgba(148, 163, 184, 0.3);
-  --border-focus: rgba(139, 92, 246, 0.65);
+  /* Technical hairline grid & borders */
+  --line-dim: rgba(125, 175, 215, 0.11);
+  --line-default: rgba(125, 185, 225, 0.2);
+  --line-bright: rgba(0, 229, 255, 0.42);
+  --line-focus: rgba(0, 229, 255, 0.85);
 
-  /* Text */
-  --text-primary: #f1f5f9;
-  --text-secondary: #a4b0c5;
-  --text-muted: #728099;
-  --text-inverse: #06080d;
+  /* Typography colors */
+  --text-primary: #eef6fc;
+  --text-secondary: #9ab2c9;
+  --text-muted: #5f7a94;
+  --text-dim: #3e556d;
 
-  /* Brand accents */
-  --accent-purple: #8b5cf6;
-  --accent-purple-soft: rgba(139, 92, 246, 0.14);
-  --accent-purple-border: rgba(139, 92, 246, 0.34);
-  --accent-blue: #38bdf8;
-  --accent-blue-soft: rgba(56, 189, 248, 0.13);
-  --accent-blue-border: rgba(56, 189, 248, 0.32);
+  /* Surgical cyan / steel-blue cyber palette (no purple) */
+  --cyan: #00e5ff;
+  --cyan-soft: rgba(0, 229, 255, 0.1);
+  --cyan-dim: rgba(0, 229, 255, 0.22);
+  --ice: #38bdf8;
+  --ice-soft: rgba(56, 189, 248, 0.1);
+  --steel: #0ea5e9;
 
-  /* Semantic severity colors */
-  --safe: #22c55e;
-  --safe-soft: rgba(34, 197, 94, 0.12);
-  --safe-border: rgba(34, 197, 94, 0.3);
+  /* Semantic threat state colors */
+  --safe: #10b981;
+  --safe-soft: rgba(16, 185, 129, 0.11);
+  --safe-line: rgba(16, 185, 129, 0.38);
 
-  --critical: #f43f5e;
-  --critical-soft: rgba(244, 63, 94, 0.12);
-  --critical-border: rgba(244, 63, 94, 0.32);
+  --critical: #ff3355;
+  --critical-soft: rgba(255, 51, 85, 0.12);
+  --critical-line: rgba(255, 51, 85, 0.45);
 
-  --high: #fb923c;
-  --high-soft: rgba(251, 146, 60, 0.12);
-  --high-border: rgba(251, 146, 60, 0.32);
+  --high: #ff7a29;
+  --high-soft: rgba(255, 122, 41, 0.12);
+  --high-line: rgba(255, 122, 41, 0.42);
 
-  --medium: #f59e0b;
-  --medium-soft: rgba(245, 158, 11, 0.12);
-  --medium-border: rgba(245, 158, 11, 0.32);
+  --medium: #eab308;
+  --medium-soft: rgba(234, 179, 8, 0.11);
+  --medium-line: rgba(234, 179, 8, 0.42);
 
   --low: #38bdf8;
-  --low-soft: rgba(56, 189, 248, 0.12);
-  --low-border: rgba(56, 189, 248, 0.3);
+  --low-soft: rgba(56, 189, 248, 0.11);
+  --low-line: rgba(56, 189, 248, 0.4);
 
-  /* Typography */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* Fonts */
+  --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Radii */
-  --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-full: 9999px;
+  /* Precision industrial radii */
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
 
-  /* Spacing */
-  --sidebar-width: 248px;
-  --topbar-height: 68px;
-  --content-max: 1220px;
+  /* Layout metrics */
+  --rail-width: 232px;
+  --topbar-height: 58px;
+  --content-max: 1360px;
 
-  /* Shadows */
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px rgba(0, 0, 0, 0.32);
-  --shadow-glow-purple: 0 0 0 1px rgba(139, 92, 246, 0.25), 0 16px 48px rgba(139, 92, 246, 0.14);
-  --shadow-glow-blue: 0 0 0 1px rgba(56, 189, 248, 0.22), 0 12px 36px rgba(56, 189, 248, 0.1);
-
-  /* Transitions */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-fast: 150ms var(--ease-out);
-  --transition-med: 240ms var(--ease-out);
+  /* Depth & motion */
+  --shadow-panel: 0 18px 44px rgba(0, 0, 0, 0.55);
+  --glow-cyan: 0 0 28px rgba(0, 229, 255, 0.18);
+  --ease-cyber: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 140ms var(--ease-cyber);
+  --t-med: 260ms var(--ease-cyber);
 }

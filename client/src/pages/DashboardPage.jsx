@@ -1,24 +1,23 @@
-import {
-  Activity,
-  AlertOctagon,
-  ArrowRight,
-  FileCheck2,
-  ShieldAlert,
-  ShieldCheck,
-} from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ArrowRight, FileCheck2, ShieldCheck } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Badge } from '../components/Badge';
 import { EmptyState, FeedbackBanner, LoadingState } from '../components/FeedbackStates';
+import { ScoreGauge } from '../components/ScoreGauge';
 import { ScoreMethodologyCard } from '../components/ScoreMethodologyCard';
-import { StatCard } from '../components/StatCard';
+import { SceneFallback } from '../components/three/SceneCanvas';
 import { VulnerabilityChart } from '../components/VulnerabilityChart';
 import { useScanHistory } from '../hooks/useScanHistory';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { DEMO_SCAN_REPORT } from '../services/demoReport';
 import { formatShortDate, getScoreColor } from '../utils/formatters';
 
+const CyberGlobeScene = lazy(() => import('../components/three/CyberGlobeScene'));
+
 export function DashboardPage() {
+  const navigate = useNavigate();
   const { scans, health, loading, error, reload } = useScanHistory();
+  const [hoveredScan, setHoveredScan] = useState(null);
 
   const totalScans = scans.length;
   const aggregatedCounts = scans.reduce(
@@ -34,23 +33,24 @@ export function DashboardPage() {
   const avgScore =
     totalScans > 0
       ? Math.round(scans.reduce((sum, s) => sum + (Number(s.score) || 0), 0) / totalScans)
-      : '—';
+      : null;
 
   const recentScans = scans.slice(0, 6);
 
   return (
-    <DashboardLayout title="Security Dashboard" health={health} onScanCreated={reload}>
+    <DashboardLayout title="Cyber Operations Center" crumb="OPS // 01" health={health} onScanCreated={reload}>
       <div className="page-stack animate-in">
-        <div className="page-header">
+        <div className="ops-header">
           <div>
-            <h1 className="page-title">Overview</h1>
+            <span className="kicker">Live Telemetry // Browser-Isolated</span>
+            <h1 className="page-title" style={{ marginTop: 6 }}>Security Operations Overview</h1>
             <p className="page-subtitle">
-              Track authorized repository audits stored via your browser’s private access tokens.
+              Real-time metrics aggregated strictly from your authorized repository scans.
             </p>
           </div>
           <Link to="/scans/demo" className="btn btn-secondary btn-sm">
-            <FileCheck2 size={15} />
-            Explore Sample Demo Report
+            <FileCheck2 size={14} />
+            Sample Demo Report
           </Link>
         </div>
 
@@ -58,7 +58,7 @@ export function DashboardPage() {
           <FeedbackBanner
             variant="warn"
             title="Semgrep CLI not detected on backend"
-            message="Live repository scanning requires Semgrep CLI on the server PATH (or running via server/Dockerfile). Until then, live scans will return a clear 503 error instead of faking results. You can still inspect the clearly labeled Sample Demo Report."
+            message="Live repository scanning requires Semgrep CLI on the server PATH (or running via server/Dockerfile). Until then, live scans return HTTP 503."
           />
         )}
 
@@ -72,46 +72,120 @@ export function DashboardPage() {
 
         {error && <FeedbackBanner variant="error" title="History Load Error" message={error} />}
 
-        <div className="stats-grid">
-          <StatCard
-            label="Total Scans"
-            value={totalScans}
-            meta={totalScans === 1 ? '1 saved report' : `${totalScans} saved reports`}
-            icon={Activity}
-            accent="var(--accent-purple)"
-          />
-          <StatCard
-            label="Critical Findings"
-            value={aggregatedCounts.critical}
-            meta="Across your saved scans"
-            icon={AlertOctagon}
-            accent="var(--critical)"
-          />
-          <StatCard
-            label="High-Risk Findings"
-            value={aggregatedCounts.high}
-            meta="Across your saved scans"
-            icon={ShieldAlert}
-            accent="var(--high)"
-          />
-          <StatCard
-            label="Average Security Score"
-            value={avgScore === '—' ? '—' : `${avgScore}`}
-            meta={avgScore === '—' ? 'No live scans yet' : 'Out of 100 estimated'}
-            icon={ShieldCheck}
-            accent={avgScore === '—' ? 'var(--accent-blue)' : getScoreColor(avgScore, 1)}
-          />
-        </div>
+        {/* Asymmetric 3D Globe Command Hero + Telemetry Rail */}
+        <section className="ops-hero-grid">
+          <div className="globe-viewport hud-frame" aria-label="Interactive 3D security network globe">
+            <div className="globe-hud-top">
+              <span className="badge badge-cyan">
+                {totalScans > 0 ? `${totalScans} ACTIVE NODE${totalScans === 1 ? '' : 'S'}` : 'STANDBY // 0 SCANS'}
+              </span>
+              <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)', letterSpacing: '0.1em' }}>
+                DRAG TO ORBIT
+              </span>
+            </div>
 
+            <Suspense fallback={<SceneFallback label="BOOTING NETWORK GLOBE..." />}>
+              <CyberGlobeScene
+                scans={scans}
+                onHoverScan={setHoveredScan}
+                onSelectScan={(scan) => navigate(`/scans/${scan.accessToken}`)}
+              />
+            </Suspense>
+
+            {hoveredScan && (
+              <div className="globe-node-tooltip">
+                <div style={{ color: 'var(--cyan)', fontWeight: 700 }}>{hoveredScan.repositoryName}</div>
+                <div style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
+                  SCORE {hoveredScan.score}/100 // {hoveredScan.severityCounts?.total || 0} FINDINGS
+                </div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 9.5, marginTop: 2 }}>
+                  CLICK TO OPEN REPORT
+                </div>
+              </div>
+            )}
+
+            <div className="globe-hud-bottom">
+              <span>
+                {totalScans > 0
+                  ? 'NODES MAPPED FROM AUTHORIZED SCAN HISTORY'
+                  : 'NO LIVE SCANS YET — STANDBY GEOMETRY ONLY'}
+              </span>
+              <span>
+                {aggregatedCounts.critical}C / {aggregatedCounts.high}H / {aggregatedCounts.medium}M / {aggregatedCounts.low}L
+              </span>
+            </div>
+          </div>
+
+          <aside className="telemetry-rail" aria-label="Primary security statistics">
+            <div className="primary-score-tile hud-frame">
+              <div>
+                <div className="meta-label">Avg Security Score</div>
+                <div
+                  className="tabular"
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    fontSize: 44,
+                    fontWeight: 700,
+                    lineHeight: 1.05,
+                    color: avgScore === null ? 'var(--text-muted)' : getScoreColor(avgScore, 1),
+                    marginTop: 4,
+                  }}
+                >
+                  {avgScore === null ? '—' : avgScore}
+                </div>
+                <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 4 }}>
+                  {avgScore === null ? 'AWAITING FIRST SCAN' : 'OUT OF 100 ESTIMATED'}
+                </div>
+              </div>
+              <ScoreGauge
+                score={avgScore ?? 0}
+                totalFindings={avgScore === null ? 0 : 1}
+                size={96}
+              />
+            </div>
+
+            <div className="kpi-strip">
+              <div className="kpi-row">
+                <div>
+                  <div className="meta-label">Total Scans</div>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Saved in this browser</div>
+                </div>
+                <div className="kpi-row-val tabular" style={{ color: 'var(--cyan)' }}>
+                  {totalScans}
+                </div>
+              </div>
+              <div className="kpi-row">
+                <div>
+                  <div className="meta-label">Critical Vulnerabilities</div>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>-25 pts impact each</div>
+                </div>
+                <div className="kpi-row-val tabular" style={{ color: 'var(--critical)' }}>
+                  {aggregatedCounts.critical}
+                </div>
+              </div>
+              <div className="kpi-row">
+                <div>
+                  <div className="meta-label">High-Risk Findings</div>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>-15 pts impact each</div>
+                </div>
+                <div className="kpi-row-val tabular" style={{ color: 'var(--high)' }}>
+                  {aggregatedCounts.high}
+                </div>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        {/* Distribution + Demo Sandbox */}
         <div className="dashboard-split">
-          <section className="card card-pad">
+          <section className="card hud-frame card-pad">
             <div className="card-header">
               <div>
                 <h2 className="card-title">Vulnerability Distribution</h2>
                 <p className="card-subtitle">
                   {totalScans > 0
-                    ? 'Aggregated static-analysis findings across your saved scans'
-                    : 'Run a scan to populate live chart data'}
+                    ? 'Aggregated static-analysis findings across saved scans'
+                    : 'Run a repository scan to populate live telemetry'}
                 </p>
               </div>
               {totalScans > 0 && (
@@ -120,71 +194,81 @@ export function DashboardPage() {
                     aggregatedCounts.high +
                     aggregatedCounts.medium +
                     aggregatedCounts.low}{' '}
-                  total
+                  TOTAL
                 </Badge>
               )}
             </div>
-            <VulnerabilityChart counts={aggregatedCounts} height={240} />
+            <VulnerabilityChart counts={aggregatedCounts} height={210} />
           </section>
 
           <section className="card card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div className="card-header" style={{ marginBottom: 0 }}>
               <div>
-                <h2 className="card-title">Sample Demo Sandbox</h2>
-                <p className="card-subtitle">Never mixed into your live scan statistics</p>
+                <h2 className="card-title">Interactive Demo Sandbox</h2>
+                <p className="card-subtitle">Isolated from real scan statistics</p>
               </div>
               <Badge variant="demo">Demo Data</Badge>
             </div>
-            <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, lineHeight: 1.55 }}>
-              Preview a complete audit report for fictional repo{' '}
-              <code className="mono" style={{ color: 'var(--accent-blue)' }}>
+            <p style={{ color: 'var(--text-secondary)', fontSize: 13, lineHeight: 1.55 }}>
+              Launch the 3D Threat Map console using fictional repository{' '}
+              <code className="mono" style={{ color: 'var(--cyan)' }}>
                 {DEMO_SCAN_REPORT.repositoryName}
               </code>{' '}
-              with 6 sample findings, severity filtering, redacted evidence, sample AI guidance, and
-              PDF export.
+              ({DEMO_SCAN_REPORT.severityCounts.total} sample findings, sample AI briefing, and PDF
+              export).
             </p>
             <div className="severity-mini-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
-              <div className="severity-mini">
-                <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Sample Score</span>
+              <div className="severity-mini sev-critical">
+                <span className="meta-label">Sample Score</span>
                 <strong className="tabular" style={{ color: 'var(--critical)' }}>
                   {DEMO_SCAN_REPORT.score}/100
                 </strong>
               </div>
-              <div className="severity-mini">
-                <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Sample Findings</span>
+              <div className="severity-mini sev-high">
+                <span className="meta-label">Findings</span>
                 <strong className="tabular">{DEMO_SCAN_REPORT.severityCounts.total}</strong>
               </div>
             </div>
             <div style={{ marginTop: 'auto' }}>
               <Link to="/scans/demo" className="btn btn-secondary" style={{ width: '100%' }}>
-                Inspect Sample Report
-                <ArrowRight size={15} />
+                Open 3D Demo Console
+                <ArrowRight size={14} />
               </Link>
             </div>
           </section>
         </div>
 
+        {/* Recent Scans */}
         <section className="card">
-          <div className="card-pad" style={{ borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div
+            className="card-pad"
+            style={{
+              borderBottom: '1px solid var(--line-dim)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+            }}
+          >
             <div>
-              <h2 className="card-title">Recent Scans</h2>
-              <p className="card-subtitle">Only reports unlocked by your browser’s stored tokens</p>
+              <h2 className="card-title">Recent Repository Scans</h2>
+              <p className="card-subtitle">Unlocked exclusively by your browser’s stored access tokens</p>
             </div>
             {scans.length > 0 && (
               <Link to="/history" className="btn btn-ghost btn-sm">
-                View All History
-                <ArrowRight size={14} />
+                Full Timeline
+                <ArrowRight size={13} />
               </Link>
             )}
           </div>
 
           {loading ? (
-            <LoadingState title="Loading dashboard telemetry..." />
+            <LoadingState title="Syncing authorized scan telemetry..." />
           ) : recentScans.length === 0 ? (
             <EmptyState
               icon={ShieldCheck}
-              title="No live scans yet"
-              description="Click Quick Scan in the top right to audit a public GitHub repository, or explore the clearly labeled Sample Demo Report."
+              title="No live scans recorded"
+              description="Use Quick Scan to audit a public GitHub repository, or open the labeled Sample Demo Report to explore the 3D Threat Map."
               action={
                 <Link to="/scans/demo" className="btn btn-secondary btn-sm">
                   View Sample Demo Report
@@ -198,7 +282,7 @@ export function DashboardPage() {
                   <tr>
                     <th>Repository</th>
                     <th>Branch</th>
-                    <th>Date</th>
+                    <th>Scanned</th>
                     <th>Findings</th>
                     <th>Score</th>
                     <th />
@@ -208,33 +292,33 @@ export function DashboardPage() {
                   {recentScans.map((scan) => (
                     <tr key={scan.accessToken}>
                       <td>
-                        <div className="mono" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <Link
+                          to={`/scans/${scan.accessToken}`}
+                          className="mono"
+                          style={{ color: 'var(--text-primary)', fontWeight: 600 }}
+                        >
                           {scan.repositoryName}
-                        </div>
+                        </Link>
                       </td>
-                      <td className="mono" style={{ fontSize: 12 }}>{scan.defaultBranch}</td>
-                      <td>{formatShortDate(scan.scannedAt)}</td>
-                      <td>
-                        <span className="tabular">
-                          {scan.severityCounts?.total || 0}{' '}
-                          <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                            ({scan.severityCounts?.critical || 0}C / {scan.severityCounts?.high || 0}H)
-                          </span>
+                      <td className="mono" style={{ fontSize: 11.5 }}>{scan.defaultBranch}</td>
+                      <td className="mono" style={{ fontSize: 11.5 }}>{formatShortDate(scan.scannedAt)}</td>
+                      <td className="mono tabular" style={{ fontSize: 12 }}>
+                        {scan.severityCounts?.total || 0}{' '}
+                        <span style={{ color: 'var(--text-muted)' }}>
+                          ({scan.severityCounts?.critical || 0}C / {scan.severityCounts?.high || 0}H)
                         </span>
                       </td>
                       <td>
                         <strong
-                          className="tabular"
-                          style={{
-                            color: getScoreColor(scan.score, scan.severityCounts?.total || 0),
-                          }}
+                          className="tabular mono"
+                          style={{ color: getScoreColor(scan.score, scan.severityCounts?.total || 0) }}
                         >
                           {scan.score}/100
                         </strong>
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         <Link to={`/scans/${scan.accessToken}`} className="btn btn-secondary btn-sm">
-                          Report
+                          Inspect
                         </Link>
                       </td>
                     </tr>

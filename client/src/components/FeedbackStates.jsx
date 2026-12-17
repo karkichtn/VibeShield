@@ -4,7 +4,7 @@ export function FeedbackBanner({ variant = 'error', title, message, action }) {
   const Icon = variant === 'error' ? AlertCircle : variant === 'warn' ? AlertTriangle : Info;
   return (
     <div className={`banner banner-${variant}`} role={variant === 'error' ? 'alert' : 'status'}>
-      <Icon size={18} style={{ flexShrink: 0, marginTop: 1 }} />
+      <Icon size={16} style={{ flexShrink: 0, marginTop: 2 }} />
       <div className="banner-body">
         {title && <div className="banner-title">{title}</div>}
         <div>{message}</div>
@@ -14,13 +14,15 @@ export function FeedbackBanner({ variant = 'error', title, message, action }) {
   );
 }
 
-export function LoadingState({ title = 'Loading...', description }) {
+export function LoadingState({ title = 'Initializing telemetry...', description }) {
   return (
     <div className="loading-state">
-      <div className="loader-ring" aria-hidden="true" />
-      <div style={{ fontWeight: 600, fontSize: 15 }}>{title}</div>
+      <div className="radar-loader" aria-hidden="true" />
+      <div className="mono" style={{ fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--cyan)' }}>
+        {title}
+      </div>
       {description && (
-        <div style={{ color: 'var(--text-muted)', fontSize: 13, maxWidth: 420 }}>{description}</div>
+        <div style={{ color: 'var(--text-muted)', fontSize: 12.5, maxWidth: 420 }}>{description}</div>
       )}
     </div>
   );
@@ -31,14 +33,14 @@ export function EmptyState({ icon: Icon, title, description, action }) {
     <div className="empty-state">
       {Icon && (
         <div className="empty-icon">
-          <Icon size={22} />
+          <Icon size={20} />
         </div>
       )}
-      <div style={{ fontWeight: 600, fontSize: 16 }}>{title}</div>
+      <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 15.5 }}>{title}</div>
       {description && (
-        <p style={{ color: 'var(--text-muted)', fontSize: 13.5, maxWidth: 440 }}>{description}</p>
+        <p style={{ color: 'var(--text-muted)', fontSize: 13, maxWidth: 440 }}>{description}</p>
       )}
-      {action && <div style={{ marginTop: 6 }}>{action}</div>}
+      {action && <div style={{ marginTop: 8 }}>{action}</div>}
     </div>
   );
 }
