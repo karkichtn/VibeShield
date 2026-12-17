@@ -5,65 +5,189 @@ import * as THREE from 'three';
 import { useIsMobileViewport, useReducedMotion } from '../../hooks/useViewport';
 import { SceneCanvas } from './SceneCanvas';
 
+// 4 primary cubes descend from floating terracotta wireframes into solid emerald cubes inside the slab
 const ANCHOR_CUBES = [
-  { id: 'secrets', label: 'Secrets scan', sub: 'Credentials', pos: [-2.15, 0.95, -0.4], target: [-0.75, 0.14, -0.25], size: 0.56 },
-  { id: 'shell', label: 'Shell guard', sub: 'Command exec', pos: [1.95, 1.05, -0.75], target: [0.65, 0.14, -0.45], size: 0.56 },
-  { id: 'tls', label: 'TLS verify', sub: 'Transport', pos: [-1.55, 0.45, 2.05], target: [-0.45, 0.14, 0.8], size: 0.54 },
-  { id: 'ai', label: 'AI review', sub: 'Remediation', pos: [2.05, 0.35, 1.55], target: [0.7, 0.14, 0.65], size: 0.54 },
+  { id: 'secrets', start: [-2.15, 1.3, -0.5], target: [-0.62, 0.42, -0.58], size: 0.48, delay: 0.04 },
+  { id: 'shell', start: [2.05, 1.35, -0.75], target: [0.58, 0.42, -0.58], size: 0.48, delay: 0.16 },
+  { id: 'tls', start: [-1.75, 0.65, 2.0], target: [-0.58, 0.42, 0.56], size: 0.48, delay: 0.28 },
+  { id: 'ai', start: [1.95, 0.55, 1.75], target: [0.56, 0.42, 0.56], size: 0.48, delay: 0.4 },
 ];
 
+// Secondary accent cubes settle quietly inside the perimeter as scroll progresses
+const INNER_CUBES = [
+  { start: [-2.65, 1.65, -1.6], target: [-0.95, 0.34, 0.02], size: 0.28, delay: 0.18 },
+  { start: [0.3, 1.9, -2.0], target: [0.05, 0.34, -0.15], size: 0.28, delay: 0.32 },
+  { start: [2.5, 0.85, 0.3], target: [0.98, 0.34, 0.08], size: 0.28, delay: 0.46 },
+  { start: [-0.45, 0.2, 2.5], target: [-0.08, 0.34, 0.92], size: 0.28, delay: 0.54 },
+];
+
+// Ambient distant terracotta wireframe cubes (stay outside as shadow ecosystem)
 const SCATTER_CUBES = [
-  [-2.9, 1.85, -1.9, 0.34],
-  [-1.9, 2.05, -2.5, 0.28],
-  [0.2, 2.1, -2.6, 0.3],
-  [1.4, 2.15, -2.1, 0.34],
-  [2.75, 1.8, -1.5, 0.36],
-  [3.05, 1.05, -0.1, 0.3],
-  [3.1, -0.25, 0.9, 0.36],
-  [2.3, -0.9, 2.25, 0.32],
-  [1.1, -1.0, 2.9, 0.3],
-  [-0.9, -0.85, 2.95, 0.32],
-  [-2.85, -0.25, 2.1, 0.34],
-  [-3.25, 0.85, 0.85, 0.28],
-  [-3.1, 1.3, -0.6, 0.24],
-  [0.65, 1.85, -1.6, 0.22],
-  [-1.1, 1.6, -1.75, 0.22],
-  [2.9, 0.5, 2.1, 0.25],
+  [-3.1, 1.9, -2.1, 0.32],
+  [-1.9, 2.1, -2.6, 0.26],
+  [0.2, 2.2, -2.7, 0.3],
+  [1.5, 2.1, -2.1, 0.34],
+  [2.9, 1.75, -1.5, 0.34],
+  [3.2, 1.0, 0.0, 0.28],
+  [3.2, -0.3, 1.0, 0.34],
+  [2.4, -0.9, 2.3, 0.3],
+  [1.0, -1.0, 2.95, 0.28],
+  [-1.0, -0.9, 2.9, 0.3],
+  [-2.95, -0.25, 2.1, 0.32],
+  [-3.35, 0.9, 0.8, 0.26],
 ];
 
-function WireCube({ size = 0.5, color = '#e06d44', opacity = 0.55, fillOpacity = 0.04 }) {
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+// Crisp tiny canvas texture showing a dark padlock icon stamped on top of secured emerald cubes
+function createPadlockTexture() {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#5cf0b0';
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.strokeStyle = '#062819';
+  ctx.fillStyle = '#062819';
+  ctx.lineWidth = 8;
+
+  // Shackle arc
+  ctx.beginPath();
+  ctx.arc(64, 48, 17, Math.PI, 0, false);
+  ctx.stroke();
+
+  // Lock body
+  ctx.fillRect(40, 48, 48, 38);
+  ctx.fillStyle = '#5cf0b0';
+  ctx.beginPath();
+  ctx.arc(64, 67, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function MorphCube({ cube, progressRef, scanning, lockTexture }) {
+  const groupRef = useRef();
+  const solidRef = useRef();
+  const edgeMatRef = useRef();
+  const solidMatRef = useRef();
+  const capRef = useRef();
+  const lineStart = useRef(new THREE.Vector3(...cube.start));
+  const targetVec = useMemo(() => new THREE.Vector3(...cube.target), [cube.target]);
+  const startVec = useMemo(() => new THREE.Vector3(...cube.start), [cube.start]);
+  const tmpColor = useMemo(() => new THREE.Color(), []);
+  const emberColor = useMemo(() => new THREE.Color('#e06d44'), []);
+  const emeraldColor = useMemo(() => new THREE.Color('#2dd48f'), []);
+
+  const edges = useMemo(() => {
+    const box = new THREE.BoxGeometry(cube.size, cube.size, cube.size);
+    const e = new THREE.EdgesGeometry(box);
+    box.dispose();
+    return e;
+  }, [cube.size]);
+
+  useEffect(() => () => edges.dispose(), [edges]);
+
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
+    const t = state.clock.elapsedTime;
+    const rawP = scanning ? 0.92 : progressRef.current;
+    const localP = smoothstep(cube.delay, cube.delay + 0.34, rawP);
+
+    if (groupRef.current) {
+      groupRef.current.position.lerpVectors(startVec, targetVec, localP);
+      // Gentle bob only while un-landed
+      const bob = (1 - localP) * Math.sin(t * 1.1 + cube.delay * 9) * 0.055;
+      groupRef.current.position.y += bob;
+      // Settle cleanly onto grid axis as it locks inside perimeter
+      const idleRot = (1 - localP) * Math.sin(t * 0.5 + cube.delay * 6) * 0.14;
+      groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, idleRot, delta * 5);
+    }
+
+    tmpColor.copy(emberColor).lerp(emeraldColor, localP);
+
+    if (edgeMatRef.current) {
+      edgeMatRef.current.color.copy(tmpColor);
+      edgeMatRef.current.opacity = 0.78 + localP * 0.18;
+    }
+    if (solidMatRef.current) {
+      solidMatRef.current.opacity = localP * 0.88;
+    }
+    if (capRef.current) {
+      capRef.current.material.opacity = smoothstep(0.55, 0.95, localP);
+    }
+  });
+
+  return (
+    <group ref={groupRef} position={cube.start}>
+      {/* Solid emerald interior emerges smoothly as cube lands inside perimeter */}
+      <mesh ref={solidRef}>
+        <boxGeometry args={[cube.size * 0.97, cube.size * 0.97, cube.size * 0.97]} />
+        <meshStandardMaterial
+          ref={solidMatRef}
+          color="#1ec27a"
+          emissive="#10784b"
+          emissiveIntensity={0.45}
+          transparent
+          opacity={0}
+          roughness={0.35}
+          metalness={0.2}
+        />
+      </mesh>
+
+      {/* Padlock top cap visible once locked */}
+      {lockTexture && (
+        <mesh
+          ref={capRef}
+          position={[0, cube.size * 0.495, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        >
+          <planeGeometry args={[cube.size * 0.94, cube.size * 0.94]} />
+          <meshBasicMaterial map={lockTexture} transparent opacity={0} />
+        </mesh>
+      )}
+
+      {/* Wireframe shell transitions terracotta -> emerald */}
+      <lineSegments geometry={edges}>
+        <lineBasicMaterial ref={edgeMatRef} color="#e06d44" transparent opacity={0.82} />
+      </lineSegments>
+    </group>
+  );
+}
+
+function StaticWireCube({ size, opacity = 0.34 }) {
   const edges = useMemo(() => {
     const box = new THREE.BoxGeometry(size, size, size);
     const e = new THREE.EdgesGeometry(box);
     box.dispose();
     return e;
   }, [size]);
-
   useEffect(() => () => edges.dispose(), [edges]);
-
   return (
-    <group>
-      <mesh>
-        <boxGeometry args={[size, size, size]} />
-        <meshBasicMaterial color={color} transparent opacity={fillOpacity} depthWrite={false} />
-      </mesh>
-      <lineSegments geometry={edges}>
-        <lineBasicMaterial color={color} transparent opacity={opacity} />
-      </lineSegments>
-    </group>
+    <lineSegments geometry={edges}>
+      <lineBasicMaterial color="#c95f3c" transparent opacity={opacity} />
+    </lineSegments>
   );
 }
 
-function IsoPerimeterRig({ scanning = false }) {
+function IsoPerimeterRig({ progressRef, scanning = false }) {
   const rigRef = useRef();
-  const anchorRefs = useRef([]);
   const scatterRefs = useRef([]);
   const reducedMotion = useReducedMotion();
   const isMobile = useIsMobileViewport();
   const { pointer } = useThree();
 
+  const lockTexture = useMemo(() => createPadlockTexture(), []);
+
   const slabEdges = useMemo(() => {
-    const box = new THREE.BoxGeometry(2.75, 0.42, 2.75);
+    const box = new THREE.BoxGeometry(2.78, 0.42, 2.78);
     const e = new THREE.EdgesGeometry(box);
     box.dispose();
     return e;
@@ -71,132 +195,111 @@ function IsoPerimeterRig({ scanning = false }) {
 
   const gridLines = useMemo(() => {
     const lines = [];
-    const half = 1.36;
+    const half = 1.37;
     const step = half / 3;
     for (let i = -2; i <= 2; i += 1) {
       const p = i * step;
-      lines.push([
-        [p, 0.215, -half],
-        [p, 0.215, half],
-      ]);
-      lines.push([
-        [-half, 0.215, p],
-        [half, 0.215, p],
-      ]);
+      lines.push([[p, 0.215, -half], [p, 0.215, half]]);
+      lines.push([[-half, 0.215, p], [half, 0.215, p]]);
     }
     return lines;
   }, []);
 
-  useEffect(() => () => slabEdges.dispose(), [slabEdges]);
+  useEffect(() => () => {
+    slabEdges.dispose();
+    lockTexture.dispose();
+  }, [slabEdges, lockTexture]);
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
     const t = state.clock.elapsedTime;
+    const p = scanning ? 0.92 : progressRef.current;
 
     if (rigRef.current) {
-      const targetY = -0.18 + (reducedMotion ? 0 : pointer.x * 0.12 + Math.sin(t * 0.25) * 0.03);
-      const targetX = reducedMotion ? 0 : -pointer.y * 0.06;
-      rigRef.current.rotation.y = THREE.MathUtils.lerp(rigRef.current.rotation.y, targetY, delta * 2.5);
-      rigRef.current.rotation.x = THREE.MathUtils.lerp(rigRef.current.rotation.x, targetX, delta * 2.5);
+      const targetY = -0.14 + (reducedMotion ? 0 : pointer.x * 0.09 + p * 0.08);
+      const targetX = reducedMotion ? 0 : -pointer.y * 0.05;
+      rigRef.current.rotation.y = THREE.MathUtils.lerp(rigRef.current.rotation.y, targetY, delta * 3);
+      rigRef.current.rotation.x = THREE.MathUtils.lerp(rigRef.current.rotation.x, targetX, delta * 3);
     }
-
-    anchorRefs.current.forEach((group, idx) => {
-      if (!group || reducedMotion) return;
-      const base = ANCHOR_CUBES[idx].pos;
-      const tgt = ANCHOR_CUBES[idx].target;
-      const pull = scanning ? 0.22 : 0;
-      group.position.x = THREE.MathUtils.lerp(group.position.x, THREE.MathUtils.lerp(base[0], tgt[0], pull), delta * 3);
-      group.position.z = THREE.MathUtils.lerp(group.position.z, THREE.MathUtils.lerp(base[2], tgt[2], pull), delta * 3);
-      group.position.y = base[1] + Math.sin(t * (scanning ? 3 : 0.9) + idx * 1.4) * (scanning ? 0.08 : 0.06);
-      group.rotation.y += delta * (scanning ? 0.8 : 0.14);
-    });
 
     scatterRefs.current.forEach((group, idx) => {
       if (!group || reducedMotion) return;
       const [, baseY] = SCATTER_CUBES[idx];
-      group.position.y = baseY + Math.sin(t * 0.65 + idx * 0.8) * 0.06;
-      group.rotation.y += delta * 0.08 * (idx % 2 === 0 ? 1 : -1);
+      group.position.y = baseY + Math.sin(t * 0.6 + idx * 0.7) * 0.05;
+      group.rotation.y += delta * 0.06 * (idx % 2 === 0 ? 1 : -1);
     });
   });
 
-  const activeColor = scanning ? '#22c57e' : '#e06d44';
-
   return (
     <>
-      <ambientLight intensity={0.6} />
+      <ambientLight intensity={0.75} />
+      <directionalLight position={[4, 8, 5]} intensity={1.3} color="#eef9f3" />
+      <directionalLight position={[-4, 2, -2]} intensity={0.4} color="#22c57e" />
 
-      <group ref={rigRef} position={[0, -0.25, 0]} scale={isMobile ? 0.72 : 1}>
+      <group ref={rigRef} position={[0, -0.25, 0]} scale={isMobile ? 0.72 : 1.04}>
         {/* Central Emerald Containment Slab */}
-        <group position={[0, 0, 0]}>
-          <mesh>
-            <boxGeometry args={[2.75, 0.42, 2.75]} />
-            <meshBasicMaterial
-              color="#22c57e"
-              transparent
-              opacity={scanning ? 0.14 : 0.05}
-              depthWrite={false}
-            />
-          </mesh>
-          <lineSegments geometry={slabEdges}>
-            <lineBasicMaterial color="#22c57e" transparent opacity={scanning ? 0.95 : 0.58} />
-          </lineSegments>
+        <mesh>
+          <boxGeometry args={[2.78, 0.42, 2.78]} />
+          <meshBasicMaterial color="#22c57e" transparent opacity={0.07} depthWrite={false} />
+        </mesh>
+        <lineSegments geometry={slabEdges}>
+          <lineBasicMaterial color="#22c57e" transparent opacity={0.62} />
+        </lineSegments>
 
-          {/* Top internal lattice lines */}
-          {gridLines.map((pts, i) => (
-            <Line
-              key={i}
-              points={pts}
-              color="#22c57e"
-              lineWidth={0.75}
-              transparent
-              opacity={scanning ? 0.34 : 0.16}
-            />
-          ))}
-
-          {/* Target footprints on the emerald platform */}
-          {ANCHOR_CUBES.map((c) => (
-            <mesh key={c.id} position={[c.target[0], 0.22, c.target[2]]} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[0.16, 0.19, 4]} />
-              <meshBasicMaterial color="#22c57e" transparent opacity={scanning ? 0.85 : 0.35} side={THREE.DoubleSide} />
-            </mesh>
-          ))}
-        </group>
-
-        {/* 4 Highlighted Key Governance Cubes + Hairline Connectors + Labels */}
-        {ANCHOR_CUBES.map((cube, idx) => (
-          <group key={cube.id}>
-            <Line
-              points={[cube.pos, [cube.target[0], 0.22, cube.target[2]]]}
-              color={scanning ? '#22c57e' : '#8c968e'}
-              dashed
-              dashSize={0.1}
-              gapSize={0.08}
-              lineWidth={1}
-              transparent
-              opacity={scanning ? 0.72 : 0.32}
-            />
-            <group
-              ref={(el) => (anchorRefs.current[idx] = el)}
-              position={cube.pos}
-            >
-              <WireCube
-                size={cube.size}
-                color={activeColor}
-                opacity={scanning ? 0.92 : 0.78}
-                fillOpacity={scanning ? 0.1 : 0.05}
-              />
-            </group>
-          </group>
+        {/* Internal grid lines */}
+        {gridLines.map((pts, i) => (
+          <Line key={i} points={pts} color="#22c57e" lineWidth={0.75} transparent opacity={0.18} />
         ))}
 
-        {/* Scattered ambient terracotta un-audited cubes */}
+        {/* Target footprint squares on slab surface */}
+        {ANCHOR_CUBES.map((c) => (
+          <mesh key={c.id} position={[c.target[0], 0.22, c.target[2]]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.17, 0.2, 4]} />
+            <meshBasicMaterial color="#22c57e" transparent opacity={0.36} side={THREE.DoubleSide} />
+          </mesh>
+        ))}
+
+        {/* Guide connector lines from outer label anchors to slab slots */}
+        {ANCHOR_CUBES.map((c) => (
+          <Line
+            key={c.id + '-line'}
+            points={[c.start, [c.target[0], 0.22, c.target[2]]]}
+            color="#22c57e"
+            dashed
+            dashSize={0.08}
+            gapSize={0.06}
+            lineWidth={1}
+            transparent
+            opacity={0.35}
+          />
+        ))}
+
+        {/* 4 Primary morphing cubes (terracotta wireframe -> locked emerald cube w/ padlock) */}
+        {ANCHOR_CUBES.map((cube) => (
+          <MorphCube
+            key={cube.id}
+            cube={cube}
+            progressRef={progressRef}
+            scanning={scanning}
+            lockTexture={lockTexture}
+          />
+        ))}
+
+        {/* 4 Inner secondary cubes settling silently into perimeter */}
+        {INNER_CUBES.map((cube, idx) => (
+          <MorphCube
+            key={'inner-' + idx}
+            cube={cube}
+            progressRef={progressRef}
+            scanning={scanning}
+            lockTexture={null}
+          />
+        ))}
+
+        {/* Ambient un-audited outer cubes */}
         {SCATTER_CUBES.map(([x, y, z, s], idx) => (
-          <group
-            key={idx}
-            ref={(el) => (scatterRefs.current[idx] = el)}
-            position={[x, y, z]}
-          >
-            <WireCube size={s} color="#c95f3c" opacity={0.34} fillOpacity={0.02} />
+          <group key={idx} ref={(el) => (scatterRefs.current[idx] = el)} position={[x, y, z]}>
+            <StaticWireCube size={s} opacity={0.32} />
           </group>
         ))}
       </group>
@@ -204,13 +307,16 @@ function IsoPerimeterRig({ scanning = false }) {
   );
 }
 
-export default function IsoCubeHero({ scanning = false }) {
+export default function IsoCubeHero({ scrollProgress = 0, scanning = false }) {
+  const progressRef = useRef(scrollProgress);
+  progressRef.current = scrollProgress;
+
   return (
     <SceneCanvas
-      camera={{ position: [6.4, 5.4, 7.2], fov: 33 }}
+      camera={{ position: [6.2, 5.1, 6.8], fov: 32 }}
       fallbackLabel="VIBESHIELD // SECURED PERIMETER"
     >
-      <IsoPerimeterRig scanning={scanning} />
+      <IsoPerimeterRig progressRef={progressRef} scanning={scanning} />
     </SceneCanvas>
   );
 }
