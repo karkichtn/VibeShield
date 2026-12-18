@@ -2,26 +2,35 @@
 
 > **Build with AI. Scan before you ship.**
 
-VibeShield is a full-stack, AI-powered application security auditing platform built for developers shipping modern and AI-assisted applications. Users submit a public GitHub repository URL, scan its bounded source code deterministically with **Semgrep CLI** using VibeShield's own original rules, and receive structured **Gemini AI** explanations and remediation guidance backed by redacted evidence only.
+VibeShield is a full-stack, AI-powered application security auditing and **AI App Governance Control Plane** inspired by **[Isomorph](https://isomorph.ai/)**. It combines deterministic **Semgrep CE** static analysis, live **OSV.dev** dependency CVE checks, redacted **Gemini AI** remediation, and live runtime governance controls — including a private app review queue, Shadow AI log discovery & streaming ingest, an AES-256-GCM Secrets Vault, an AI reverse proxy with spend budgets, a row-scoped `node:sqlite` data proxy, auth-gated static app hosting, uptime monitoring with Gemini incident triage, HMAC-verified GitHub webhooks, and an OIDC SSO adapter.
+
+### Live Deployment
+- **Frontend (Vercel):** https://vibe-shield-theta.vercel.app
+- **Backend API (Render Docker):** https://vibeshield-api.onrender.com
+- **Health Check:** https://vibeshield-api.onrender.com/api/health
+- **Demo Report (no login required):** https://vibe-shield-theta.vercel.app/scans/demo
+
+*(Note: Render Free sleeps after ~15 minutes of inactivity; the first request after idle takes ~50 seconds to wake up.)*
 
 ---
 
 ## 1. Product Overview
 
-- **Target users:** Solo builders, indie hackers, startup teams, and developers reviewing public repositories before deployment.
-- **Core workflow:** Validate public GitHub URL → fetch source/config blobs via GitHub REST API → scan in an isolated temporary directory with Semgrep → redact detected secrets & compute deterministic 0–100 score → persist report behind a random 256-bit access token → optionally generate structured Gemini remediation guidance → export a PDF audit report.
-- **Demo mode:** Includes a clearly labeled fictional sample report (`/scans/demo`) so visitors can explore the dashboard, filtering, charts, AI remediation layout, and PDF export without scanning a real repository.
+- **Target users:** Solo builders, indie hackers, startup teams, and security reviewers governing AI-generated ("vibe-coded") apps before and after release.
+- **Core audit workflow:** Submit a public GitHub URL → validate strictly → stream branch tarball (2 GitHub API requests/scan) → scan prioritized files with Semgrep CE (`shell: false`, isolated temp dir) + check `package.json` / `package-lock.json` / `requirements.txt` against `api.osv.dev` → redact secrets & score 0–100 → evaluate workspace Release Policy Gate → sync into App Registry → optionally generate schema-validated Gemini remediation guidance → export PDF audit report.
+- **Control & Runtime Plane:** Authenticated workspace (`admin`, `reviewer`, `builder`) with instant offboarding session revocation, immutable audit logging, Shadow AI discovery, encrypted vaulting, live AI/data proxying, uptime monitoring, and CI/PR tooling.
+- **Demo mode:** Clearly labeled fictional sample report (`/scans/demo`) and sample Shadow AI / Vendor Portal templates so visitors can explore safely without scanning a real repository or connecting external corporate logs.
 
 ## 2. Problem Statement
 
-AI coding workflows dramatically accelerate feature delivery, but generated prototypes frequently ship with exposed API keys, unsafe `eval()` / `Function()` calls, unescaped HTML sinks (`innerHTML`, `dangerouslySetInnerHTML`), shell-interpolated `child_process` calls, and disabled TLS verification. Developers need a fast, transparent pre-ship security check that separates deterministic rule detection from AI explanation instead of letting an LLM hallucinate security audits.
+AI coding workflows dramatically accelerate delivery, but generated apps frequently ship with exposed API keys, unsafe `eval()` / `Function()` calls, DOM XSS sinks (`innerHTML`, `dangerouslySetInnerHTML`), shell-interpolated `child_process` calls, disabled TLS checks, vulnerable dependencies, and shadow deployments outside IT visibility. VibeShield separates **deterministic rule/policy enforcement** from **AI explanation**, never letting an LLM invent scanner findings or access raw credentials.
 
 ## 3. Startup Inspiration — Isomorph
 
-VibeShield is inspired by **[Isomorph](https://isomorph.ai/)**, an Indian enterprise AI governance startup tackling the security, governance, and compliance challenges introduced by AI-generated ("vibe-coded") internal applications and agents.
+VibeShield is inspired by **[Isomorph](https://isomorph.ai/)**, an Indian enterprise AI governance startup tackling security, governance, and compliance for AI-generated internal apps and agents.
 
 - **Company reference:** https://isomorph.ai/
-- **Independence notice:** VibeShield is an original, independent implementation. It does not copy Isomorph's branding, UI, code, or proprietary product.
+- **Independence notice:** VibeShield is an original, independent implementation. It does not copy Isomorph's branding, logo, copy, code, or proprietary product.
 
 ## 4. Funding Reference (December 3, 2026)
 
@@ -33,258 +42,227 @@ On **December 3, 2026**, *The Economic Times Entrepreneur* reported that Isomorp
 
 | Project | URL | Verified License | Role in VibeShield |
 | :--- | :--- | :--- | :--- |
-| **Semgrep** (`semgrep/semgrep`) | https://github.com/semgrep/semgrep | **LGPL 2.1** (GNU Lesser General Public License v2.1) | **Integrated** — invoked as the core static-analysis CLI engine (`shell: false`) against VibeShield's own local rules. |
-| **OWASP GenAI LLM Top 10** (`GenAI-Security-Project/GenAI-LLM-Top10`) | https://github.com/GenAI-Security-Project/GenAI-LLM-Top10 | **CC BY-SA 4.0** (Creative Commons Attribution-ShareAlike 4.0) | **Research Reference** — informs prompt-injection separation, strict JSON schema validation, and sensitive-data minimization around Gemini API calls. |
+| **Semgrep** (`semgrep/semgrep`) | https://github.com/semgrep/semgrep | **LGPL 2.1** | **Integrated** — core static-analysis CLI engine (`spawn`, `shell: false`) executed against VibeShield's own local rules. |
+| **OSV** (`api.osv.dev`) | https://osv.dev/ | **Apache 2.0** (OSV ecosystem) | **Integrated** — live dependency vulnerability lookup (`package.json`, `package-lock.json`, `requirements.txt`) with fixed versions and upgrade commands. |
+| **OWASP GenAI LLM Top 10** (`GenAI-Security-Project/GenAI-LLM-Top10`) | https://github.com/GenAI-Security-Project/GenAI-LLM-Top10 | **CC BY-SA 4.0** | **Research Reference** — guides prompt-injection separation, strict JSON schema validation, and sensitive-data minimization around Gemini calls. |
 
-> **Important licensing note on Semgrep rules:** While the `semgrep/semgrep` engine is licensed under **LGPL 2.1**, Semgrep's maintained rule registry (`semgrep/semgrep-rules`) uses a separate license (**Semgrep Rules License v1.0**) that restricts competing commercial SaaS usage. VibeShield therefore authors **original rules exclusively** in `server/rules/vibeshield.yml` and does not bundle `semgrep-rules`.
+> **Licensing note on Semgrep rules:** While `semgrep/semgrep` is **LGPL 2.1**, Semgrep's maintained registry (`semgrep/semgrep-rules`) uses the **Semgrep Rules License v1.0** restricting competing SaaS usage. VibeShield authors **14 original rules exclusively** in `server/rules/vibeshield.yml` and does not bundle `semgrep-rules`.
 
-## 6. Features
+---
 
-- **Landing page** with repository URL submission, feature overview, 4-step workflow, open-source references, and interactive demo preview.
-- **Security Dashboard** with overview KPIs (Total Scans, Critical Findings, High-Risk Findings, Average Score), live engine readiness telemetry, Recharts vulnerability distribution chart, recent scans table, and Quick Scan modal.
-- **Scan Results Page** displaying repository metadata, branch, scan date, files scanned, radial score gauge (`/100`), severity counters, severity filter chips, search filter, expandable findings cards with redacted evidence, Gemini AI remediation panel, and PDF export.
-- **Scan History Page** listing only reports unlocked by the browser's locally stored 256-bit access tokens (never exposes a public list of all users' scans) with delete support.
-- **About & Methodology Page** detailing startup inspiration, open-source licenses, security guardrails, and scoring formula.
-- **PDF Audit Export** generated via `jsPDF` + `jspdf-autotable`, containing repository info, score, severity distribution, findings table, AI guidance (when generated), demo watermark (for demo report), and disclaimer.
-- **Honest Health & Fallback States:** If Semgrep CLI is missing, scans return HTTP `503 SEMGREP_UNAVAILABLE` rather than faking results. If `GEMINI_API_KEY` is missing or quota is exceeded, deterministic scanner explanations remain available with a clear fallback banner.
+## 6. Screenshots
 
-## 7. Application Architecture
+### Interactive 3D Hero & Scroll Experience (Landing Page)
+
+| Floating Perimeter (`scroll 0%`) | Locked Emerald Perimeter (`scroll 95%`) |
+| :---: | :---: |
+| ![VibeShield Hero Initial](docs/screenshots-wide/hero_0.png) | ![VibeShield Hero Locked](docs/screenshots-wide/hero_95.png) |
+
+| Auto-Playing Security Walkthrough | Stacked White Controls Deck |
+| :---: | :---: |
+| ![VibeShield Walkthrough](docs/screenshots-wide/walkthrough.png) | ![VibeShield Controls Deck](docs/screenshots-wide/controls_white.png) |
+
+| Light App + Terminal Showcase | Dual-Action CTA Band |
+| :---: | :---: |
+| ![VibeShield Use Case Terminal](docs/screenshots-wide/usecase_terminal.png) | ![VibeShield Bottom CTA Band](docs/screenshots-wide/light_band.png) |
+
+---
+
+### Control Plane & Live Runtime Enforcement
+
+| Control Plane Overview (3D Globe) | App Registry & Review Queue |
+| :---: | :---: |
+| ![Control Plane Dashboard](docs/screenshots-control-plane/dashboard_cp.png) | ![Apps and Review Queue](docs/screenshots-runtime/apps_runtime.png) |
+
+| Auth-Gated Hosted App Sandbox (`/live/:slug`) | Shadow AI Discovery & Streaming Ingest |
+| :---: | :---: |
+| ![Live Hosted App Gate](docs/screenshots-runtime/live_app.png) | ![Shadow AI Streaming Ingest](docs/screenshots-runtime/shadow_runtime.png) |
+
+| AES-256-GCM Secrets Vault | AI Gateway, Budgets & Reverse Proxy |
+| :---: | :---: |
+| ![Secrets Vault](docs/screenshots-control-plane/vault.png) | ![AI Gateway and Proxy](docs/screenshots-runtime/ai_gateway_runtime.png) |
+
+| Data Access & Live SQLite RLS Proxy | Uptime Monitors, Incidents & Webhooks |
+| :---: | :---: |
+| ![Data Access and RLS Proxy](docs/screenshots-runtime/data_proxy_runtime.png) | ![Monitors and Incidents](docs/screenshots-runtime/monitors.png) |
+
+| Editable Release Gate & 14 Semgrep Rules | Identity, RBAC, OIDC SSO & Audit Trail |
+| :---: | :---: |
+| ![Policies and Rules](docs/screenshots-control-plane/policies_cp.png) | ![Team RBAC and Audit Trail](docs/screenshots-runtime/team_sso.png) |
+
+---
+
+## 7. Features
+
+### Static Auditing & Remediation
+- **Public GitHub tarball scanner:** Streams branch archives using only **2 GitHub REST API calls** per scan (`codeload.github.com` / `api.github.com` SSRF allowlist, 15 MB compressed / 45 MB decompressed zip-bomb limits, 60 files / 128 KB per file / 1 MB cap, zero code execution).
+- **14 custom Semgrep CE rules** (`server/rules/vibeshield.yml`) covering AWS keys, private keys, API tokens, passwords, `eval()`, `Function()`, Python `eval`/`exec`, `child_process` shell execution, disabled TLS checks, `innerHTML`, and `dangerouslySetInnerHTML`.
+- **OSV.dev dependency CVE scanner** checking `package.json`, `package-lock.json`, and `requirements.txt` for CVEs, fixed versions, and exact `npm install` / `pip install` upgrade commands.
+- **Deterministic score (`0–100`):** Starts at `100`, subtracts Critical (`-25`), High (`-15`), Medium (`-8`), Low (`-3`). Never claims zero matches equals "100% secure".
+- **Grounded Gemini AI briefing:** Backend-only `@google/genai` with `responseJsonSchema`, strictly locked to scanner-produced finding IDs, receiving redacted excerpts only.
+- **Interactive 3D threat console & PDF audit export** (`jsPDF` + `jspdf-autotable`) with severity filtering, search, cards/table toggle, and labeled demo mode.
+
+### Control Plane & Live Runtime Enforcement
+1. **Identity, RBAC, Offboarding & Audit Log (`/team`):** `scrypt` password hashing, CSPRNG sessions stored as SHA-256 hashes (TTL expiry), `admin` / `reviewer` / `builder` roles, instant offboarding session revocation (`401` immediately), first-user Admin bootstrap, and append-only `AuditEvent` trail.
+2. **Editable Release Policy Gate (`/policies`):** Admins configure `blockOnCritical`, `blockOnHighCves`, `minScoreThreshold`, `requireReviewerApproval`, `defaultAppVisibility`, and `autoArchiveDays` — evaluated automatically on every scan and app onboarding.
+3. **App Registry, Review Queue & Patch PRs (`/apps`):** Private-by-default inventory (`Pending Review`, `Approved`, `Blocked`, `Archived`), reviewer approve/block/archive actions, stale-app bulk archival, **GitHub Actions CI gate `.yml` export**, and **auto-patch dependency PR diff generator** (opens real GitHub PRs when `GITHUB_TOKEN` has repo write scope).
+4. **Private Auth-Gated Static App Hosting (`/live/:slug`):** Publishes static HTML bundles (including a labeled sample Vendor Portal) inside `<iframe sandbox="allow-scripts">` behind active workspace authentication, role checks, and instant block/archive revocation (`401`/`200`/`403`).
+5. **Shadow AI Discovery & Streaming Ingest (`/shadow-ai`):** Local CSV/JSON/text proxy & DNS log parser flagging Replit, Lovable, Bolt, v0, ngrok, LocalTunnel, Supabase, Firebase, Streamlit, Vercel/Netlify/Render previews, and direct LLM APIs — plus `POST /api/shadow/ingest` authenticated by `vs_ing_…` tokens for live streaming updates and one-click onboarding into the Review Queue.
+6. **Encrypted Secrets Vault (`/vault`):** **AES-256-GCM** encryption at rest using `VAULT_MASTER_KEY`. Write-only API returns masked fingerprints only (`••••4821`); exports `.env.template` containing key names only.
+7. **Live AI Reverse Proxy & Budgets (`/ai-gateway`):** Issues SHA-256-hashed `vs_app_…` keys so external apps route prompts through `POST /api/proxy/llm/chat`. Injects Vault/env Gemini credentials server-side, blocks disallowed models (`403`), enforces monthly workspace & per-app spend caps (`429`), and logs tokens/cost/latency in `AiUsageLog`.
+8. **Data Access & Live SQLite RLS Proxy (`/data-access`):** Author IT-approved tables, columns, and row-scope (`tenant_id`) rules, export enforceable **Postgres RLS SQL**, and test live parameterized queries against an embedded **`node:sqlite` sandbox DB** (`orders`, `invoices`, `customers`) enforcing `403 COLUMN_DENIED` and mandatory row scoping.
+9. **Uptime Monitors, Incidents & GitHub Webhooks (`/monitors`):** SSRF-safe HTTP health poller (blocks `169.254.169.254` and private RFC1918 IPs), auto-opens incidents on failure, runs Gemini root-cause triage, auto-resolves on recovery, and verifies `POST /api/webhooks/github` via HMAC-SHA256 (`X-Hub-Signature-256`).
+10. **Standard OIDC / OAuth SSO Adapter (`/team`):** Authorization Code endpoints (`/api/auth/sso/status`, `/start`, `/callback`) ready for Okta, Entra ID, Google Workspace, or Keycloak.
+
+---
+
+## 8. Application Architecture
 
 ```text
 vibeshield/
-├── client/                  # React 19 + Vite + React Router + Recharts + Lucide + jsPDF
+├── client/                       # React 19 + Vite 7 + R3F/Three.js + Recharts + jsPDF
 │   ├── src/
-│   │   ├── components/      # Reusable UI cards, gauges, charts, finding cards, scan form
-│   │   ├── layouts/         # MarketingLayout and DashboardLayout (sidebar + status indicator)
-│   │   ├── pages/           # Landing, Dashboard, ScanResults, ScanHistory, About
-│   │   ├── hooks/           # useScanHistory
-│   │   ├── services/        # API client, local tokenStorage, demoReport, pdfExport
-│   │   ├── styles/          # Custom CSS design tokens & responsive stylesheets
-│   │   └── utils/           # Client URL validation and formatting helpers
-│   └── .env.example
-├── server/                  # Node.js 22+ + Express 5 + Mongoose + Semgrep CLI + @google/genai
+│   │   ├── components/
+│   │   │   ├── runtime/          # AiProxyPanel, DataProxyTester, ShadowIngestPanel, SsoStatusCard
+│   │   │   └── three/            # IsoCubeHero, CyberGlobeScene, ThreatMapScene, ArchitectureScene
+│   │   ├── context/              # AuthContext (session + OIDC callback handling)
+│   │   ├── layouts/              # MarketingLayout, DashboardLayout (grouped Control Plane nav)
+│   │   ├── pages/                # Landing, Dashboard, AppsReview, LiveApp, ShadowAi, Monitors,
+│   │   │                         # Policies, Vault, AiGateway, DataAccess, TeamAudit,
+│   │   │                         # ScanHistory, ScanResults, About
+│   │   ├── services/             # api.js, tokenStorage, demoReport, pdfExport
+│   │   └── styles/               # Fluid full-width obsidian/emerald/terracotta design system
+│   └── vercel.json               # SPA rewrites + security headers
+├── server/                       # Node.js 24 LTS + Express 5 + Mongoose 9 + node:sqlite + Semgrep
 │   ├── src/
-│   │   ├── config/          # Env loader & MongoDB connection manager
-│   │   ├── controllers/     # healthController, scanController
-│   │   ├── middleware/      # Helmet/CORS, rate limiters, request validators, errorHandler
-│   │   ├── models/          # Scan Mongoose schema (stores hashed access tokens, no repo files)
-│   │   ├── routes/          # /api/health, /api/scans
-│   │   ├── services/        # githubService, semgrepService, geminiService
-│   │   └── utils/           # urlValidator, redactor, scoring, logger, AppError
-│   ├── rules/
-│   │   └── vibeshield.yml   # Original local Semgrep detection rules
-│   ├── tests/               # node:test unit & API integration tests
-│   ├── Dockerfile           # Node 22 + isolated Python venv Semgrep CE image
-│   └── .env.example
-├── package.json
-├── README.md
-└── .gitignore
+│   │   ├── config/               # env.js, db.js
+│   │   ├── controllers/          # healthController, scanController, authController,
+│   │   │                         # governanceController, runtimeController
+│   │   ├── middleware/           # auth (RBAC), rateLimiter, validateRequest, errorHandler
+│   │   ├── models/               # Scan, User, Session, AuditEvent, PolicyConfig, GovernedApp,
+│   │   │                         # VaultSecret, ShadowDiagnostic, AiUsageLog, DataSourcePolicy,
+│   │   │                         # AppApiKey, HostedAppBundle, AppMonitor, Incident,
+│   │   │                         # IngestToken, WebhookEvent
+│   │   ├── routes/               # healthRoutes, scanRoutes, authRoutes, governanceRoutes, runtimeRoutes
+│   │   ├── services/             # github, semgrep, gemini, dependency (OSV), policy, shadowAi,
+│   │   │                         # aiGateway, llmProxy, dataProxy (SQLite), hostedApp, monitor,
+│   │   │                         # patchPr, audit
+│   │   └── utils/                # urlValidator, redactor, scoring, cryptoBox, webhookVerify, logger
+│   ├── rules/vibeshield.yml      # 14 original Semgrep CE rules
+│   ├── tests/                    # 38 node:test unit, security & API tests
+│   └── Dockerfile                # Node 24 Slim + isolated Semgrep CE venv (non-root)
+├── docs/                         # Captured UI screenshots across design iterations
+├── render.yaml                   # Render Docker service blueprint
+└── README.md
 ```
 
-```text
-User Browser ──(HTTPS/JSON)──> Express API ──(GitHub REST API)──> Public Repo Blobs
-     │                              │                                   │
-     │                              ▼                                   ▼
-     │                     Isolated Temp Dir ──(spawn, shell:false)──> Semgrep CLI
-     │                              │                                   │
-     │                              ▼                                   ▼
-     │                  Placeholder Filter + Redactor + Score     Temp Dir Deleted
-     │                              │
-     │                              ▼
-     │                    MongoDB (hashed token)
-     │                              │
-     └──────(on demand)──> POST /analyze ──(redacted excerpts only)──> Gemini (@google/genai)
-```
+---
 
-## 8. Technology Stack
+## 9. Technology Stack
 
-- **Frontend:** React 19, Vite 7, JavaScript (ESM), React Router 7, Recharts 3, Lucide React, jsPDF 4 + jspdf-autotable 5, custom CSS design system.
-- **Backend:** Node.js 22+, Express 5, Mongoose 9, Helmet, CORS, express-rate-limit, dotenv.
-- **Scanner:** Semgrep Community Edition CLI (`child_process.spawn` with `shell: false`).
-- **Database:** MongoDB Atlas (or local `mongod` for development).
-- **AI:** Google Gemini via the official `@google/genai` SDK using `responseMimeType: "application/json"` and `responseJsonSchema`.
+- **Frontend:** React 19, Vite 7, React Router 7, Three.js / React Three Fiber / `@react-three/drei`, Recharts 3, Lucide React, jsPDF 4 + jspdf-autotable 5, custom fluid CSS design system (`Host Grotesk`, `Inter`, `JetBrains Mono`).
+- **Backend:** Node.js 24 LTS (22.13+ compatible), Express 5, Mongoose 9, built-in `node:sqlite`, `node:crypto`, `node:zlib`, Helmet, CORS, express-rate-limit, dotenv.
+- **Scanner & Advisories:** Semgrep CE CLI (`child_process.spawn`, `shell: false`) + OSV.dev batch API.
+- **Database:** MongoDB Atlas (production) / local `mongod` (dev) + embedded sample SQLite sandbox for Data Proxy demos.
+- **AI:** Google Gemini via `@google/genai` (`gemini-3.5-flash-lite`) with strict JSON schema output.
 
-## 9. AI Integration Details
+---
 
-- All Gemini calls run strictly on the backend (`server/src/services/geminiService.js`). `GEMINI_API_KEY` is never exposed to frontend code.
-- Only **sanitized finding metadata and redacted code excerpts** are transmitted — never raw secrets or full repository contents.
-- System instructions explicitly require Gemini to treat repository excerpts as untrusted data and explain only the supplied `findingId` entries.
-- Responses are validated against the exact set of scanner-produced finding IDs; any invented/unknown ID is stripped, string lengths are clamped, and illustrative code examples pass through the redactor again.
-- Results are cached on the MongoDB `Scan` document; re-analysis is explicit via `{ force: true }`.
-- Scans with zero findings skip the Gemini call and return an honest deterministic reminder.
+## 10. Local Setup & Environment
 
-## 10. Security Scanning Methodology
-
-### URL Validation & Ingestion Guardrails
-- Accepts only `https://github.com/<owner>/<repo>` (strips optional trailing `/` and `.git`).
-- Rejects `http://`, localhost, IP addresses, credentials in URLs, custom ports, query strings, fragments, and reserved GitHub paths.
-- Verifies `private === false` via official GitHub REST API, then downloads the branch archive (`GET /repos/{owner}/{repo}/tarball/{ref}`) — **only 2 GitHub REST API requests per scan** instead of one request per file, preventing unauthenticated rate-limit exhaustion.
-- Redirects during archive download are strictly constrained to `https://codeload.github.com` and `https://api.github.com` (SSRF guard), with a **15 MB compressed / 45 MB decompressed** safety ceiling against zip bombs.
-- Parses the archive safely in pure Node.js (`node:zlib`), skipping symlinks, hardlinks, special files, binary content, `node_modules`, `vendor`, `.git`, `dist`, `build`, lockfiles, and minified bundles.
-- MVP limits: **60 prioritized files max**, **128 KB per file**, **1 MB total source content**.
-- Path-traversal check guarantees every written file resolves strictly inside the temporary directory.
-- Temporary directories are always removed inside `finally`.
-
-### Detection Rules (`server/rules/vibeshield.yml`)
-- Hardcoded AWS access key IDs & secret access key assignments (`Critical`)
-- Exposed private cryptographic keys (`Critical`)
-- Unsafe `child_process` shell execution (`exec`, `execSync`, `shell: true`) (`Critical`)
-- Hardcoded third-party API keys & service tokens (`High`)
-- Hardcoded passwords, JWT/session/client secrets, and auth tokens (`High`)
-- Unsafe `eval()` / Python `eval()` & `exec()` (`High`)
-- Dynamic `Function()` constructor (`High`)
-- Disabled TLS verification (`rejectUnauthorized: false`, `NODE_TLS_REJECT_UNAUTHORIZED=0`, Python `verify=False`, `ssl._create_unverified_context`) (`High`)
-- Unsafe DOM injection sinks (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`) (`Medium`)
-- React `dangerouslySetInnerHTML` (`Medium`)
-
-### Deterministic Security Score
-Starts at **100**, subtracts:
-- Critical: `-25`
-- High: `-15`
-- Medium: `-8`
-- Low: `-3`
-
-Clamped to **[0, 100]**. Zero rule matches displays **"No Rule Matches"**, never "100% secure".
-
-## 11. Installation Instructions
-
-Prerequisites:
-- Node.js 22+
-- MongoDB (local `mongod` or a MongoDB Atlas cluster URI)
-- Semgrep CLI (for live scans): `brew install semgrep` or `pipx install semgrep` (or run backend via `server/Dockerfile`)
+Prerequisites: **Node.js 22.13+ (24 LTS recommended)**, **MongoDB**, and **Semgrep CLI** (`brew install semgrep` or Docker via `server/Dockerfile`).
 
 ```bash
-# From the vibeshield/ directory:
+git clone https://github.com/karkichtn/VibeShield.git
+cd VibeShield
 npm run install:all
-```
-
-Or separately:
-
-```bash
-cd server && npm install
-cd ../client && npm install
-```
-
-## 12. Environment Setup
-
-Copy the example environment files and populate your values:
-
-```bash
 cp server/.env.example server/.env
 cp client/.env.example client/.env
 ```
 
-**Backend (`server/.env`):**
+### Environment Variables (`server/.env`)
 ```env
 PORT=5001
 MONGODB_URI=mongodb://127.0.0.1:27017/vibeshield
-GEMINI_API_KEY=your_gemini_api_key
+GEMINI_API_KEY=your_gemini_api_key_here
 GEMINI_MODEL=gemini-3.5-flash-lite
-GITHUB_TOKEN=optional_github_pat_for_higher_rate_limits
+VAULT_MASTER_KEY=generate_a_32_byte_random_hex_key_here
 CLIENT_ORIGIN=http://localhost:5173
 SEMGREP_PATH=semgrep
 NODE_ENV=development
+
+# Optional integrations
+GITHUB_TOKEN=
+GITHUB_WEBHOOK_SECRET=
+OIDC_ISSUER=
+OIDC_CLIENT_ID=
+OIDC_CLIENT_SECRET=
+OIDC_REDIRECT_URI=http://localhost:5001/api/auth/sso/callback
+OIDC_POST_LOGIN_URL=http://localhost:5175/team
 ```
 
-**Frontend (`client/.env`):**
+### Frontend (`client/.env`)
 ```env
 VITE_API_URL=http://localhost:5001/api
 ```
 
-### Run Locally
-
+### Run & Test
 ```bash
 # Terminal 1 — Backend API
-cd vibeshield/server && npm run dev
+cd server && npm run dev
 
 # Terminal 2 — Frontend Vite Dev Server
-cd vibeshield/client && npm run dev
+cd client && npm run dev
 
-# Run backend unit & API tests
-cd vibeshield/server && npm test
+# Run backend unit, security & API tests (38/38 passing)
+cd server && npm test
 
 # Build frontend for production
-cd vibeshield/client && npm run build
+cd client && npm run build
 ```
 
-### API Endpoints
+---
 
-| Method | Endpoint | Description |
+## 11. Key API Endpoints
+
+| Group | Method & Path | Purpose |
 | :--- | :--- | :--- |
-| `GET` | `/api/health` | Service readiness (MongoDB, Semgrep CLI, Gemini key status) |
-| `POST` | `/api/scans` | Validate repo URL, fetch blobs, run Semgrep, store sanitized report |
-| `GET` | `/api/scans/history` | Fetch reports matching `X-VibeShield-Tokens` header (max 50) |
-| `GET` | `/api/scans/:accessToken` | Fetch a single saved report by its 64-hex access token |
-| `POST` | `/api/scans/:accessToken/analyze` | Run (or return cached) Gemini AI structured analysis |
-| `DELETE` | `/api/scans/:accessToken` | Delete a saved report by its access token |
+| Health | `GET /api/health` | Instant readiness status (MongoDB, cached Semgrep, Gemini, Vault) |
+| Scans | `POST /api/scans`, `GET /api/scans/history`, `GET / DELETE /api/scans/:token`, `POST /api/scans/:token/analyze` | Public GitHub Semgrep + OSV scans, token-isolated history, Gemini analysis |
+| Auth & RBAC | `GET /api/auth/bootstrap`, `POST /register`, `/login`, `/logout`, `GET /me`, `/members`, `PATCH /members/:id/role`, `POST /members/:id/revoke`, `GET /audit` | Workspace auth, roles, instant session revocation, immutable audit trail |
+| SSO | `GET /api/auth/sso/status`, `/start`, `/callback` | Standard OIDC / OAuth2 Authorization Code flow |
+| Policies & Apps | `GET / PATCH /api/policies`, `GET / POST /api/apps`, `PATCH /api/apps/:id`, `POST /api/apps/:id/review`, `POST /api/apps/archive-stale`, `GET /api/apps/:id/export-ci`, `POST /api/apps/:id/patch-pr` | Release gates, review queue, CI gate YAML, dependency patch PRs |
+| Hosted Apps | `GET / POST /api/hosted-apps`, `GET /api/hosted-apps/:slug/render` | Auth-gated static HTML sandbox runtime |
+| Vault | `GET / POST /api/vault`, `POST /api/vault/:id/rotate`, `DELETE /api/vault/:id`, `GET /api/vault/env-template` | AES-256-GCM write-only secret storage & key-name template |
+| Shadow AI | `GET /api/shadow/sample`, `GET /api/shadow`, `POST /api/shadow/analyze`, `POST /api/shadow/:diagId/onboard`, `POST /api/shadow/ingest` | Log upload analyzer & live streaming ingest (`vs_ing_…`) |
+| AI Gateway | `GET /api/ai-gateway`, `GET / POST / DELETE /api/ai-gateway/keys`, `POST /api/proxy/llm/chat` | Per-app `vs_app_…` keys, model allowlist, budgets, Vault injection |
+| Data Proxy | `GET /api/datasources`, `POST / DELETE /api/datasources`, `GET /api/datasources/:id/rls-sql`, `POST /api/data-proxy/:sourceId/query` | RLS SQL export & live parameterized `node:sqlite` proxy |
+| Monitors & Webhooks | `GET / POST /api/monitors`, `POST /api/monitors/:id/check`, `POST /api/incidents/:id/triage`, `/resolve`, `POST /api/webhooks/github` | Uptime polling, Gemini incident triage, HMAC-SHA256 webhooks |
 
-## 13. Screenshots
+---
 
-Real captures from the running VibeShield application (with `OWASP/NodeGoat` real scan + Gemini AI analysis):
+## 12. Deployment (MongoDB Atlas + Render + Vercel)
 
-### Landing Page
-![VibeShield Landing Page](docs/screenshots/landing.png)
+1. **MongoDB Atlas:** Create an M0 cluster, create a database user, allow Render network access, and copy the `mongodb+srv://...` URI (URL-encode special characters like `#` → `%23`).
+2. **Render (Backend Docker):** Use [`render.yaml`](render.yaml) & [`server/Dockerfile`](server/Dockerfile) with Root Directory `server`. Set `NODE_ENV=production`, `PORT=10000`, `SEMGREP_PATH=semgrep`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `MONGODB_URI`, `GEMINI_API_KEY`, `VAULT_MASTER_KEY`, and `CLIENT_ORIGIN` (no trailing slash). Health Check Path: `/api/health` (cached Semgrep check responds in milliseconds).
+3. **Vercel (Frontend Vite):** Import `client` as a single project (uses [`client/vercel.json`](client/vercel.json)) and set `VITE_API_URL=https://<render-service>.onrender.com/api`.
+4. **Bootstrap Admin:** Open `/team` on your live Vercel URL and register the very first account — it is automatically assigned **Admin**.
 
-### Security Dashboard (Live Engine Status)
-![VibeShield Security Dashboard](docs/screenshots/dashboard.png)
+---
 
-### Scan Results & Gemini AI Security Briefing (`OWASP/NodeGoat`)
-![VibeShield Scan Results](docs/screenshots/scan-results.png)
+## 13. Limitations (Honest Scope)
 
-### Scan History (Browser-Linked Token Isolation)
-![VibeShield Scan History](docs/screenshots/history.png)
+- Scans **public** GitHub repositories only (private repo OAuth not yet implemented).
+- Scan cap: **60 files / 128 KB per file / 1 MB total**; static analysis produces false positives and is not a substitute for manual security review or penetration testing.
+- **Not simulated:** VibeShield does **not** provision VMs/VPCs inside customer AWS/GCP/Azure accounts, does **not** run arbitrary untrusted backend containers locally, and does **not** run screen-driving agents over legacy ERPs without APIs.
+- The live Data Proxy runs against an **embedded sample SQLite sandbox** (`orders`, `invoices`, `customers`) for safe demonstration; Postgres RLS SQL export applies the same rules to your production database.
+- Auto-opening GitHub PRs, verifying GitHub webhooks, and corporate SSO require setting `GITHUB_TOKEN`, `GITHUB_WEBHOOK_SECRET`, and `OIDC_*` in `server/.env` / Render.
+- On Render Free (512 MB RAM / 0.1 CPU), services sleep when idle and large repo Semgrep scans may hit free-tier memory limits.
 
-## 14. Deployment Instructions (Vercel + Render + MongoDB Atlas)
+## 14. Future Improvements
 
-### 1. Database — MongoDB Atlas
-1. Create a free M0 cluster on [MongoDB Atlas](https://www.mongodb.com/atlas).
-2. Create a database user with read/write access limited to the `vibeshield` database.
-3. Configure Network Access (restrict appropriately or allow Render's outbound IPs).
-4. Copy the `mongodb+srv://...` connection string for `MONGODB_URI`.
-
-### 2. Backend — Render (Docker Blueprint)
-VibeShield includes both [`server/Dockerfile`](server/Dockerfile) (Node.js 22 Slim + Semgrep CE in an isolated Python virtualenv running as a non-root user) and [`render.yaml`](render.yaml) (Render Blueprint with `/api/health` health check).
-
-1. Push the repository to GitHub (confirming `server/.env` is excluded).
-2. In Render, choose **New → Blueprint** and select this repository (or manually create a **Web Service** using **Docker** with Root Directory `server`).
-3. Set the required secret environment variables in Render (`sync: false` in `render.yaml`):
-   - `MONGODB_URI` = your MongoDB Atlas SRV string
-   - `GEMINI_API_KEY` = your Google AI Studio Gemini API key
-   - `GITHUB_TOKEN` = optional fine-grained public-repo read token (raises GitHub rate limit from 60 to 5,000 req/hr)
-   - `CLIENT_ORIGIN` = your deployed Vercel URL (e.g. `https://vibeshield.vercel.app`, no trailing slash required — normalized automatically)
-4. Deploy and confirm `https://<your-render-service>.onrender.com/api/health` reports:
-   - `"database": { "connected": true }`
-   - `"semgrep": { "available": true }`
-   - `"ai": { "configured": true }`
-
-### 3. Frontend — Vercel
-VibeShield includes [`client/vercel.json`](client/vercel.json) with React Router SPA rewrites and security response headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`).
-
-1. Import the repository into Vercel with **Root Directory** set to `client`.
-2. Add the environment variable:
-   - `VITE_API_URL` = `https://<your-render-service>.onrender.com/api`
-3. Deploy. Copy the live Vercel URL back into Render's `CLIENT_ORIGIN` variable and trigger a Render redeploy/restart so CORS permits the frontend origin.
-
-### Local Docker Check
-```bash
-cd vibeshield/server
-docker build -t vibeshield-api .
-docker run -p 5001:5001 --env-file .env vibeshield-api
-```
-
-## 15. Limitations
-
-- Scans **public** GitHub repositories only (no private OAuth repo access yet).
-- MVP scan cap: 60 files / 128 KB per file / 1 MB total source content.
-- Static analysis produces false positives and cannot detect runtime vulnerabilities, broken business logic, IAM misconfigurations, or vulnerable third-party dependencies (SCA).
-- Not a substitute for manual security review or penetration testing.
-- Browser-local access tokens mean clearing `localStorage` disconnects your browser from past scan history (though direct saved report URLs still work until deleted).
-
-## 16. Future Improvements
-
-- GitHub App / OAuth integration for private repositories and PR check annotations.
-- Dependency vulnerability auditing (OSV / npm audit / pip-audit) and SBOM export.
-- Asynchronous scan job queue with WebSocket/SSE live progress updates.
-- Authenticated team workspaces with RBAC and CI/CD webhook triggers.
-- Custom rule policy management and false-positive suppression baselines.
+- GitHub App / OAuth integration for private repositories and inline PR check annotations.
+- Live external PostgreSQL / MySQL connection pooling inside the Data Proxy.
+- Containerized cloud deployment runners (AWS ECS / Cloud Run / Kubernetes) with KMS-backed secret injection.
 - Automated SARIF export alongside PDF reports.
+- Background job queue (BullMQ / Queues) with real-time WebSocket scan progress.
