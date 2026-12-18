@@ -1,6 +1,7 @@
 import { LogOut, RefreshCw, ShieldOff, UserCheck, Users } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '../components/Badge';
+import { SsoStatusCard } from '../components/runtime/SsoStatusCard';
 import { WorkspaceAuthGate } from '../components/WorkspaceAuthGate';
 import { useAuth } from '../context/AuthContext';
 import { DashboardLayout } from '../layouts/DashboardLayout';
@@ -100,6 +101,8 @@ export function TeamAuditPage() {
 
           {feedback && <div className="ctrl-banner ok">{feedback}</div>}
           {error && <div className="ctrl-banner err">{error}</div>}
+
+          <SsoStatusCard />
 
           {!canViewAudit ? (
             <div className="panel" style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>

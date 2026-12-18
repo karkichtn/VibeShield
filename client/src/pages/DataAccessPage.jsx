@@ -1,6 +1,7 @@
 import { Database, Download, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '../components/Badge';
+import { DataProxyTester } from '../components/runtime/DataProxyTester';
 import { WorkspaceAuthGate } from '../components/WorkspaceAuthGate';
 import { useAuth } from '../context/AuthContext';
 import { DashboardLayout } from '../layouts/DashboardLayout';
@@ -200,6 +201,8 @@ export function DataAccessPage() {
               </div>
             )}
           </div>
+
+          <DataProxyTester sources={sources} />
         </div>
       )}
     </DashboardLayout>

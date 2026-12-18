@@ -1,6 +1,7 @@
 import { Cpu, Save, ShieldCheck } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '../components/Badge';
+import { AiProxyPanel } from '../components/runtime/AiProxyPanel';
 import { WorkspaceAuthGate } from '../components/WorkspaceAuthGate';
 import { useAuth } from '../context/AuthContext';
 import { DashboardLayout } from '../layouts/DashboardLayout';
@@ -197,6 +198,8 @@ export function AiGatewayPage() {
               </table>
             </div>
           </div>
+
+          <AiProxyPanel canManage={user.role === 'admin' || user.role === 'reviewer'} />
         </div>
       )}
     </DashboardLayout>

@@ -182,4 +182,52 @@ export const api = {
   createDataSource: (payload) => request('/datasources', { method: 'POST', body: JSON.stringify(payload) }),
   deleteDataSource: (id) => request(`/datasources/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   downloadRlsSql: (id, name) => downloadFile(`/datasources/${encodeURIComponent(id)}/rls-sql`, `rls-${name}.sql`),
+
+  // Runtime Plane: AI Proxy Keys & Reverse Proxy
+  listAppKeys: () => request('/ai-gateway/keys', { method: 'GET' }),
+  createAppKey: (payload) => request('/ai-gateway/keys', { method: 'POST', body: JSON.stringify(payload) }),
+  revokeAppKey: (id) => request(`/ai-gateway/keys/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  proxyLlmChat: (rawAppKey, payload) =>
+    request('/proxy/llm/chat', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${rawAppKey}` },
+      body: JSON.stringify(payload),
+    }),
+
+  // Runtime Plane: Live Row-Scoped Data Proxy
+  getDataSandboxSchema: () => request('/data-proxy/schema', { method: 'GET' }),
+  queryDataProxy: (sourceId, payload) =>
+    request(`/data-proxy/${encodeURIComponent(sourceId)}/query`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // Runtime Plane: Private-App Auth Gate & Hosted Sandbox
+  listHostedApps: () => request('/hosted-apps', { method: 'GET' }),
+  getHostedSampleTemplate: () => request('/hosted-apps/sample-template', { method: 'GET' }),
+  publishHostedApp: (payload) => request('/hosted-apps', { method: 'POST', body: JSON.stringify(payload) }),
+  renderHostedApp: (slug) => request(`/hosted-apps/${encodeURIComponent(slug)}/render`, { method: 'GET' }),
+
+  // Runtime Plane: Uptime Monitors, Incidents & Webhooks
+  listMonitors: () => request('/monitors', { method: 'GET' }),
+  createMonitor: (payload) => request('/monitors', { method: 'POST', body: JSON.stringify(payload) }),
+  checkMonitorNow: (id) => request(`/monitors/${encodeURIComponent(id)}/check`, { method: 'POST' }),
+  deleteMonitor: (id) => request(`/monitors/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  triageIncident: (id) => request(`/incidents/${encodeURIComponent(id)}/triage`, { method: 'POST' }),
+  resolveIncident: (id) => request(`/incidents/${encodeURIComponent(id)}/resolve`, { method: 'POST' }),
+  listWebhookEvents: () => request('/webhooks/events', { method: 'GET' }),
+  patchAppPr: (id, mode = 'preview') =>
+    request(`/apps/${encodeURIComponent(id)}/patch-pr`, {
+      method: 'POST',
+      body: JSON.stringify({ mode }),
+    }),
+
+  // Runtime Plane: Shadow AI Streaming Ingest Tokens
+  listIngestTokens: () => request('/shadow/ingest-tokens', { method: 'GET' }),
+  createIngestToken: (label) =>
+    request('/shadow/ingest-tokens', { method: 'POST', body: JSON.stringify({ label }) }),
+  revokeIngestToken: (id) => request(`/shadow/ingest-tokens/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  // Runtime Plane: OIDC SSO Status
+  getSsoStatus: () => request('/auth/sso/status', { method: 'GET' }),
 };

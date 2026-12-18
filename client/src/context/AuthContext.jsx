@@ -12,6 +12,14 @@ export function AuthProvider({ children }) {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
+      // Absorb session token returned from OIDC SSO callback hash fragment
+      const hash = window.location.hash || '';
+      const ssoMatch = hash.match(/sso_session=([a-f0-9]{64})/);
+      if (ssoMatch) {
+        setStoredSessionToken(ssoMatch[1]);
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+
       const boot = await api.authBootstrap().catch(() => ({ hasUsers: true }));
       setHasUsers(Boolean(boot?.hasUsers));
 

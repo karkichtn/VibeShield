@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, Radar, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, SeverityBadge } from '../components/Badge';
+import { ShadowIngestPanel } from '../components/runtime/ShadowIngestPanel';
 import { WorkspaceAuthGate } from '../components/WorkspaceAuthGate';
 import { useAuth } from '../context/AuthContext';
 import { DashboardLayout } from '../layouts/DashboardLayout';
@@ -263,6 +264,8 @@ export function ShadowAiPage() {
               </div>
             </section>
           )}
+
+          <ShadowIngestPanel isAdmin={user?.role === 'admin'} />
         </div>
       )}
     </DashboardLayout>

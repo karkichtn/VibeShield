@@ -1,4 +1,5 @@
 import {
+  Activity,
   Cpu,
   Crosshair,
   Database,
@@ -55,6 +56,9 @@ export function DashboardLayout({ title, crumb = 'Control Plane', health, childr
           </NavLink>
           <NavLink to="/shadow-ai" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeNav}>
             <span className="sidebar-link-main"><Radar size={15} />Shadow AI</span>
+          </NavLink>
+          <NavLink to="/monitors" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeNav}>
+            <span className="sidebar-link-main"><Activity size={15} />Monitors</span>
           </NavLink>
           <NavLink to="/history" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={closeNav}>
             <span className="sidebar-link-main"><History size={15} />Scan History</span>

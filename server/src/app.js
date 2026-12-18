@@ -7,6 +7,7 @@ import { generalLimiter } from './middleware/rateLimiter.js';
 import authRoutes from './routes/authRoutes.js';
 import governanceRoutes from './routes/governanceRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
+import runtimeRoutes from './routes/runtimeRoutes.js';
 import scanRoutes from './routes/scanRoutes.js';
 
 export function createApp() {
@@ -32,7 +33,13 @@ export function createApp() {
         return callback(new Error('CORS_ORIGIN_DENIED'));
       },
       methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-VibeShield-Tokens', 'X-VibeShield-Session'],
+      allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-VibeShield-Tokens',
+        'X-VibeShield-Session',
+        'X-VibeShield-Ingest-Key',
+      ],
       credentials: false,
       maxAge: 600,
     })
@@ -40,13 +47,21 @@ export function createApp() {
 
   app.use((req, res, next) => {
     if (req.path === '/api/shadow/analyze') return next();
-    return express.json({ limit: '64kb' })(req, res, next);
+    return express.json({
+      limit: '160kb',
+      verify(r, _res, buf) {
+        if (r.path === '/api/webhooks/github') {
+          r.rawBody = buf;
+        }
+      },
+    })(req, res, next);
   });
   app.use('/api', generalLimiter);
 
   app.use('/api/health', healthRoutes);
   app.use('/api/auth', authRoutes);
   app.use('/api/scans', scanRoutes);
+  app.use('/api', runtimeRoutes);
   app.use('/api', governanceRoutes);
 
   app.use(notFoundHandler);
