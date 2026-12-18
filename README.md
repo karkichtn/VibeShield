@@ -245,7 +245,7 @@ cd client && npm run build
 
 1. **MongoDB Atlas:** Create an M0 cluster, create a database user, allow Render network access, and copy the `mongodb+srv://...` URI (URL-encode special characters like `#` → `%23`).
 2. **Render (Backend Docker):** Use [`render.yaml`](render.yaml) & [`server/Dockerfile`](server/Dockerfile) with Root Directory `server`. Set `NODE_ENV=production`, `PORT=10000`, `SEMGREP_PATH=semgrep`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `MONGODB_URI`, `GEMINI_API_KEY`, `VAULT_MASTER_KEY`, and `CLIENT_ORIGIN` (no trailing slash). Health Check Path: `/api/health` (cached Semgrep check responds in milliseconds).
-3. **Vercel (Frontend Vite):** Import `client` as a single project (uses [`client/vercel.json`](client/vercel.json)) and set `VITE_API_URL=https://<render-service>.onrender.com/api`.
+3. **Vercel (Frontend Vite):** Import `client` as a single project (uses [`client/vercel.json`](client/vercel.json)) and set `VITE_API_URL=https://vibeshield-api.onrender.com/api`.
 4. **Bootstrap Admin:** Open `/team` on your live Vercel URL and register the very first account — it is automatically assigned **Admin**.
 
 ---
