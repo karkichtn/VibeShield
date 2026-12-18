@@ -20,7 +20,21 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: VAULT_MASTER_KEY
+        sync: false
       - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_WEBHOOK_SECRET
+        sync: false
+      - key: OIDC_ISSUER
+        sync: false
+      - key: OIDC_CLIENT_ID
+        sync: false
+      - key: OIDC_CLIENT_SECRET
+        sync: false
+      - key: OIDC_REDIRECT_URI
+        sync: false
+      - key: OIDC_POST_LOGIN_URL
         sync: false
       - key: CLIENT_ORIGIN
         sync: false

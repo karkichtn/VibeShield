@@ -1,7 +1,7 @@
 # VibeShield Backend Container
-# Installs Node.js 22 LTS + Semgrep Community Edition CLI in an isolated non-root runtime.
+# Installs Node.js 24 LTS (includes built-in node:sqlite) + Semgrep Community Edition CLI in an isolated non-root runtime.
 
-FROM node:22-bookworm-slim
+FROM node:24-bookworm-slim
 
 ENV NODE_ENV=production \
     PYTHONUNBUFFERED=1 \
