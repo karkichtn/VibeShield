@@ -82,19 +82,50 @@ function runProcess(binary, args, timeoutMs) {
   });
 }
 
+let cachedSemgrepStatus = { available: false, version: null, checking: true };
+let semgrepProbeInFlight = null;
+let semgrepLastCheckedAt = 0;
+const SEMGREP_CACHE_TTL_MS = 5 * 60 * 1000;
+
 export async function checkSemgrepAvailability() {
   try {
-    const result = await runProcess(env.semgrepPath, ['--version'], 10_000);
+    const result = await runProcess(env.semgrepPath, ['--version'], 25_000);
     if (result.code === 0 && result.stdout.trim()) {
-      return { available: true, version: result.stdout.trim().split('\n')[0].trim() };
+      const status = { available: true, version: result.stdout.trim().split('\n')[0].trim() };
+      cachedSemgrepStatus = status;
+      semgrepLastCheckedAt = Date.now();
+      return status;
     }
-    return { available: false, version: null, reason: result.stderr.trim() || 'Non-zero exit code' };
+    const status = { available: false, version: null, reason: result.stderr.trim() || 'Non-zero exit code' };
+    cachedSemgrepStatus = status;
+    semgrepLastCheckedAt = Date.now();
+    return status;
   } catch (err) {
-    if (err?.code === 'ENOENT') {
-      return { available: false, version: null, reason: 'Semgrep CLI not found on PATH' };
-    }
-    return { available: false, version: null, reason: err.message };
+    const status =
+      err?.code === 'ENOENT'
+        ? { available: false, version: null, reason: 'Semgrep CLI not found on PATH' }
+        : { available: false, version: null, reason: err.message };
+    cachedSemgrepStatus = status;
+    semgrepLastCheckedAt = Date.now();
+    return status;
   }
+}
+
+export function warmSemgrepCheck() {
+  if (semgrepProbeInFlight) return semgrepProbeInFlight;
+  semgrepProbeInFlight = checkSemgrepAvailability().finally(() => {
+    semgrepProbeInFlight = null;
+  });
+  return semgrepProbeInFlight;
+}
+
+export function getCachedSemgrepStatus() {
+  const stale = Date.now() - semgrepLastCheckedAt > SEMGREP_CACHE_TTL_MS;
+  if (stale && !semgrepProbeInFlight) {
+    // Refresh asynchronously so /api/health always responds in < 2ms (never blocks Render probes)
+    warmSemgrepCheck().catch(() => {});
+  }
+  return cachedSemgrepStatus;
 }
 
 async function readLineExcerpt(targetDir, rawFilePath, startLine, endLine) {

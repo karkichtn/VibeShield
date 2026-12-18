@@ -58,6 +58,10 @@ export function createApp() {
   });
   app.use('/api', generalLimiter);
 
+  app.get('/', (_req, res) => {
+    res.status(200).json({ status: 'ok', service: 'vibeshield-api', health: '/api/health' });
+  });
+
   app.use('/api/health', healthRoutes);
   app.use('/api/auth', authRoutes);
   app.use('/api/scans', scanRoutes);

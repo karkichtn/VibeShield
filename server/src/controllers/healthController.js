@@ -1,11 +1,14 @@
 import { isDatabaseConnected } from '../config/db.js';
 import { env } from '../config/env.js';
 import { isGeminiConfigured } from '../services/geminiService.js';
-import { checkSemgrepAvailability } from '../services/semgrepService.js';
+import { checkSemgrepAvailability, getCachedSemgrepStatus } from '../services/semgrepService.js';
 import { isVaultConfigured } from '../utils/cryptoBox.js';
 
-export async function getHealth(_req, res) {
-  const semgrep = await checkSemgrepAvailability();
+export async function getHealth(req, res) {
+  const semgrep =
+    req.query?.refresh === '1'
+      ? await checkSemgrepAvailability()
+      : getCachedSemgrepStatus();
   const dbConnected = isDatabaseConnected();
   const aiConfigured = isGeminiConfigured();
 

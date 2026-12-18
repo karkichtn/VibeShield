@@ -2,11 +2,13 @@ import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { env } from './config/env.js';
 import { createApp } from './app.js';
 import { startMonitorPoller } from './services/monitorService.js';
+import { warmSemgrepCheck } from './services/semgrepService.js';
 import { logger } from './utils/logger.js';
 
 async function bootstrap() {
   await connectDatabase();
   startMonitorPoller();
+  warmSemgrepCheck().catch(() => {});
 
   const app = createApp();
   const server = app.listen(env.port, () => {
